@@ -127,5 +127,10 @@ const request=(input,headers={})=>new Request('https://palevie.example/api/passw
     mirror.includes('background:var(--action-pink)'),
     'Shop, Try On, quiz, and mirror controls must not revert to dark plum fills.');
  });
+ await test('local new-password policy and camera error classification are shared pure modules',()=>{
+  const {newPasswordError}=runtime().load('lib/passwordPolicy.ts'),{cameraErrorReason}=runtime().load('lib/cameraPlayback.ts');
+  assert(newPasswordError('short'));assert(newPasswordError('Password123456!'));assert.equal(newPasswordError('Orchid picnic beneath 7 stars'),null);
+  assert.equal(cameraErrorReason({name:'PermissionDeniedError'}),'NotAllowedError');assert.equal(cameraErrorReason({name:'private'}),'camera_error');
+ });
  console.log('MOBILE_PASSWORD_REGRESSION_PASS tests='+count+' browser=simulated physical_device=false');
 })().catch(error=>{console.error('MOBILE_PASSWORD_REGRESSION_FAILED',error.stack||error);process.exitCode=1;});

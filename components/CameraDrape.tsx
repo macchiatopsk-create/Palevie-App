@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {track} from "@/lib/analytics";
-import {canRateCamera,playCurrentCamera} from "@/lib/cameraPlayback";
+import {canRateCamera,cameraErrorReason,playCurrentCamera} from "@/lib/cameraPlayback";
 import {MARK} from "./icons";
 import DrapeLiveGuide from "./DrapeLiveGuide";
 import styles from "./CameraDrape.module.css";
@@ -56,20 +56,27 @@ export default function CameraDrape({colors,side,onSide,onPick,onWorse,onCant,on
     setStatus("starting");const request=generation.current;if(telemetry)track("drape_camera_requested",{surface:"guided_draping"});
     permissionTimer.current=setTimeout(()=>{if(mounted.current&&request===generation.current)fail("permission_timeout","No camera preview was received. You can try again or use a mirror.");},45000);
     try{
-      const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:720},height:{ideal:960}},audio:false});
+      let stream:MediaStream;
+      try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:720},height:{ideal:960}},audio:false});}
+      catch(first){
+        // Some devices reject the size hints; retry once with plain video. Permission errors are not retried.
+        if(cameraErrorReason(first)!=="OverconstrainedError")throw first;
+        stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+      }
       if(!mounted.current||request!==generation.current){stream.getTracks().forEach(t=>t.stop());return;}
       requesting.current=false;if(permissionTimer.current)clearTimeout(permissionTimer.current);permissionTimer.current=null;
       streamRef.current=stream;
       for(const t of stream.getVideoTracks()){
         t.addEventListener("ended",()=>{if(mounted.current&&streamRef.current===stream)fail("stream_ended","The camera stopped. Try again or use the mirror.");},{once:true});
         t.addEventListener("mute",()=>{if(mounted.current&&streamRef.current===stream)setCameraPlaying(false);});
+        t.addEventListener("unmute",()=>{if(mounted.current&&streamRef.current===stream)playing();});
       }
       if(telemetry)track("drape_camera_permission_granted",{surface:"guided_draping"});
       setStatus("live");
     }catch(error){
       if(!mounted.current||request!==generation.current)return;
-      const reason=error instanceof DOMException?error.name:"camera_error";
-      fail(reason,reason==="NotAllowedError"?"Camera access was blocked. Allow it in your browser settings or use a mirror.":"We could not start the camera. You can still use a mirror.");
+      const reason=cameraErrorReason(error);
+      fail(reason,reason==="NotAllowedError"||reason==="SecurityError"?"Camera access was blocked. Allow it in your browser settings or use a mirror.":reason==="NotFoundError"?"No camera was found. You can still use a mirror.":reason==="NotReadableError"?"The camera is in use by another app. Close it and try again, or use a mirror.":"We could not start the camera. You can still use a mirror.");
     }
   }
   function chooseSide(next:number){if(!Number.isInteger(next)||next<0||next>=colors.length)return;onSide(next);if(telemetry)track("drape_camera_color_switched",{from:side,to:next});}
