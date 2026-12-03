@@ -7,8 +7,12 @@ export const NEW_PASSWORD_HELP = "Use at least 12 characters. A unique passphras
 export function newPasswordError(password: string): string | null {
   if (Array.from(password).length < 12) return "Use at least 12 characters for your new password.";
   const simplified = password.toLowerCase().replace(/[\s!@#$%^&*()_+\-=.,?]/g, "");
+  // Repeats are checked on BOTH strings: stripping symbols can erase a padded
+  // pattern entirely ("!!!!!!!!!!!!" -> ""), so the unstripped text is checked too.
+  const lowered = password.toLowerCase();
   if (/^(password|qwerty|letmein|welcome|admin|palevie|iloveyou|abc123|1234567890)\d*$/.test(simplified)
-      || /^(.{1,4})\1{2,}$/.test(simplified)
+      || /^([\s\S]{1,4})\1{2,}$/.test(simplified)
+      || /^([\s\S]{1,4})\1{2,}$/.test(lowered)
       || /^\d+$/.test(simplified)) {
     return "That password is too easy to guess. Choose a unique passphrase instead.";
   }

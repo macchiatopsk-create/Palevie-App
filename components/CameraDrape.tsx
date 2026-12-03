@@ -33,6 +33,8 @@ export default function CameraDrape({colors,side,onSide,onPick,onWorse,onCant,on
     const video=videoRef.current,stream=streamRef.current,request=generation.current;if(!video||!stream)return;
     const isCurrent=()=>mounted.current&&request===generation.current&&streamRef.current===stream&&videoRef.current===video;
     void playCurrentCamera(video,isCurrent,()=>fail("play_failed","The preview could not play. Try again or use a mirror."));
+    const frame=(video as HTMLVideoElement&{requestVideoFrameCallback?:(cb:()=>void)=>number}).requestVideoFrameCallback;
+    if(typeof frame==="function")frame.call(video,()=>{if(isCurrent())playing();});
   }
   useEffect(()=>{
     mounted.current=true;setEmbedded(/Instagram|FBAN|FBAV/i.test(navigator.userAgent));
@@ -61,7 +63,10 @@ export default function CameraDrape({colors,side,onSide,onPick,onWorse,onCant,on
       catch(first){
         // Some devices reject the size hints; retry once with plain video. Permission errors are not retried.
         if(cameraErrorReason(first)!=="OverconstrainedError")throw first;
-        stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+        // A cancelled, unmounted or superseded request must not open a second permission prompt.
+        if(!mounted.current||request!==generation.current)throw first;
+        // Drop only the size hints; keep the front-camera preference.
+        stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
       }
       if(!mounted.current||request!==generation.current){stream.getTracks().forEach(t=>t.stop());return;}
       requesting.current=false;if(permissionTimer.current)clearTimeout(permissionTimer.current);permissionTimer.current=null;
@@ -69,7 +74,9 @@ export default function CameraDrape({colors,side,onSide,onPick,onWorse,onCant,on
       for(const t of stream.getVideoTracks()){
         t.addEventListener("ended",()=>{if(mounted.current&&streamRef.current===stream)fail("stream_ended","The camera stopped. Try again or use the mirror.");},{once:true});
         t.addEventListener("mute",()=>{if(mounted.current&&streamRef.current===stream)setCameraPlaying(false);});
-        t.addEventListener("unmute",()=>{if(mounted.current&&streamRef.current===stream)playing();});
+        // unmute only means the track feeds data again, not that the <video> shows new frames.
+        // Try to resume; rating re-enables on real playback evidence (playing/timeupdate/frame).
+        t.addEventListener("unmute",()=>{if(mounted.current&&streamRef.current===stream)resume();});
       }
       if(telemetry)track("drape_camera_permission_granted",{surface:"guided_draping"});
       setStatus("live");
