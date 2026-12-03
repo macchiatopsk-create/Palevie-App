@@ -32,7 +32,7 @@ export const BROWSER_TELEMETRY_SCRIPT = String.raw`(function(){
   capture();
   var test=!!(latest&&latest.source==='internal'&&latest.medium==='test'),pending=new Map(),activePath=null,activePage=null,interacted=false,hydrated=false;
   var inFlight=new Set(),timers=new Map(),ua=nav.userAgent||'',automation=nav.webdriver===true;
-  var browser=/Instagram/i.test(ua)?'instagram':/FBAN|FBAV/i.test(ua)?'facebook':/musical_ly|trill_|BytedanceWebview|TikTok/i.test(ua)?'tiktok':/Edg/i.test(ua)?'edge':/Chrome|CriOS/i.test(ua)?'chrome':/Firefox|FxiOS/i.test(ua)?'firefox':/Safari/i.test(ua)?'safari':'other';
+  var browser=/Instagram/i.test(ua)?'instagram':/FBAN|FBAV/i.test(ua)?'facebook':/musical_ly|trill_|\bTikTok\b/i.test(ua)?'tiktok':/Edg/i.test(ua)?'edge':/Chrome|CriOS/i.test(ua)?'chrome':/Firefox|FxiOS/i.test(ua)?'firefox':/Safari/i.test(ua)?'safari':'other';
   function persist(){var rows=Array.from(pending.values()).filter(function(x){return Date.now()-Date.parse(x.event.ts)<1800000}).slice(-30);while(JSON.stringify(rows).length>48000)rows.shift();put(Q,JSON.stringify(rows),true)}
   function erase(id){pending.delete(id);inFlight.delete(id);if(timers.has(id)){clearTimeout(timers.get(id));timers.delete(id)}persist()}
   function deliver(item){
