@@ -6,28 +6,27 @@ const path = require("node:path");
 const vm = require("node:vm");
 const ts = require("typescript");
 
-const root = path.resolve(__dirname, "..");
+const root = process.env.PV_ROOT || path.resolve(__dirname, "..");
 const read = p => fs.readFileSync(path.join(root, p), "utf8");
-const quiz = read("components/QuizClient.tsx");
+const hub = read("components/QuizHub.tsx");
+const quick = read("components/QuickQuizClient.tsx");
+const paths = fs.existsSync(path.join(root, "components/ResultShopPaths.tsx")) ? read("components/ResultShopPaths.tsx") : "";
+const style = read("lib/style.ts");
 const shop = read("components/ShopClient.tsx");
 const analytics = read("lib/analytics.ts");
 const route = read("app/api/events/route.ts");
 
-// Result screen: two category cards placed after the palette and before the product picks.
-const palette = quiz.indexOf('className="h2-card rs-palette"');
-const cards = quiz.indexOf('className="h2-card rs-shop-paths"');
-const picks = quiz.indexOf('className="h2-card rs-amazon"');
-assert.ok(palette > 0 && cards > palette && picks > cards, "Shop path cards must sit right after the palette");
+// The REAL result screen is QuickQuizClient (rendered by QuizHub for /quiz); the cards must live in its completed branch.
+assert.ok(hub.includes('import QuickQuizClient from "./QuickQuizClient"') && hub.includes("<QuickQuizClient"), "QuizHub must render QuickQuizClient");
+const done = quick.indexOf("if(quiz.completed)return");
+const cardsAt = quick.indexOf("<ResultShopPaths");
+const picksAt = quick.indexOf("<ResultProductPicks");
+assert.ok(done > 0 && cardsAt > done && picksAt > cardsAt, "Quick result must render the shop path cards before product picks");
 for (const [category, routePath, label] of [["fashion", "/shop?tab=clothes", "Shop Fashion"], ["beauty", "/shop?tab=beauty", "Shop Beauty"]]) {
-  assert.ok(quiz.includes(`href="${routePath}" className="rs-shop-path`), `Result needs a ${category} card`);
-  assert.ok(quiz.includes(`<strong>${label}</strong>`), `${label} label`);
-  assert.ok(quiz.includes(`category:"${category}",surface:"quiz_result",`), `Track ${category} card selection`);
-  assert.ok(quiz.includes(`category:"${category}",surface:"quiz_result_more"`), `Track ${category} legacy shortcut`);
+  assert.ok(paths.includes(`href="${routePath}" className="rs-shop-path`), `Result needs a ${category} card`);
+  assert.ok(paths.includes(`<strong>${label}</strong>`), `${label} label`);
+  assert.ok(paths.includes(`category:"${category}",surface:"quiz_result"`), `Track ${category} card selection`);
 }
-// Legacy shortcuts point at matching tabs.
-assert.ok(quiz.includes('href="/shop?tab=clothes" className="rs-more-row"'), "Dress shortcut must open the fashion tab");
-assert.ok(quiz.includes('href="/shop?tab=beauty" className="rs-more-row"'), "Beauty shortcut must open the beauty tab");
-assert.ok(!quiz.includes('<Link href="/shop" className="rs-more-row"'), "No generic /shop shortcut remains");
 
 // Shop tabs.
 assert.ok(shop.includes('"clothes","beauty"'), "Beauty/clothes deep links must initialize tabs");
@@ -40,7 +39,15 @@ assert.ok(shop.includes('track("shop_viewed",{category:shopCategory(initialTab),
 assert.ok(shop.includes('track("shop_category_selected",{category:shopCategory(key),tab:key,surface:"shop_filter"})'), "tab clicks tracked");
 assert.ok(shop.includes('category:"fashion",surface:"shop_clothes"'), "fashion wishlist events labelled");
 assert.ok((shop.match(/\/go\/\$\{/g) || []).length >= 1, "/go redirects for verified offers remain");
-assert.ok(/Amazon Associate|sponsored/.test(shop + quiz), "Affiliate disclosures remain");
+assert.ok(/Amazon Associate|sponsored/.test(shop + read("components/ResultProductPicks.tsx")), "Affiliate disclosures remain");
+
+// Review fixes.
+assert.ok(shop.includes('const TAB_PARAMS=["all",'), "explicit ?tab=all must beat the saved interest");
+assert.ok(/const product=catalogProducts\.find\(p=>p\.id===id\);track\(saved\?"wishlist_added":"wishlist_removed",\{label:name,category:product\?/.test(shop), "wishlist events use the product category");
+assert.ok(shop.includes('category:drapeProduct.category==="makeup"?"beauty":drapeProduct.category,surface:"shade_drape"});if'), "shade compare retailer click carries category");
+assert.ok(shop.includes("data-mood-fashion") && shop.includes("moodStarterPieces(referenceColors"), "Fashion falls back to the quiz-chosen palette without a season profile");
+assert.ok(style.includes("export function moodStarterPieces"), "mood starter helper");
+assert.ok(!/moodStarterPieces[^\n]{0,200}primaryType/.test(shop), "Mood must not be converted to a season");
 
 // Server must accept the new event but stay allow-list strict.
 assert.ok(analytics.includes('"shop_category_selected"'), "Client event must be declared");

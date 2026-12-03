@@ -46,6 +46,7 @@ function componentHarness(startQuestions=true){
   "@/lib/quickQuizTouch":touch,
   "@/lib/safeStorage":{readStoredJson:()=>null,safeStorage:{setItem:(...args)=>storage.push(args),removeItem:()=>{}}},
   "./ResultProductPicks":{default:"result-product-picks"},
+  "./ResultShopPaths":{default:"result-shop-paths"},
   "./QuickQuizClient.module.css":{__esModule:true,default:styles}
  };
  const file=path.join(root,"components/QuickQuizClient.tsx");

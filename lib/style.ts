@@ -167,6 +167,20 @@ export function stylePieces(toneId: string, style: StyleId, cats?: GarmentCat[],
   });
 }
 
+/** Casual starter pieces tinted with a chosen color mood's swatches (no season is inferred). */
+export function moodStarterPieces(colors: string[], moodLabel: string): StylePiece[] {
+  const pool = GARMENTS.casual;
+  const word = moodLabel.split(/[\s&]+/)[0].toLowerCase();
+  return colors.length ? pool.map((g, i) => ({
+    label: `${cap(g.name)} in ${moodLabel}`,
+    query: `${word} tones ${g.name} women`,
+    hex: colors[i % colors.length],
+    icon: g.icon,
+    why: g.why,
+    cat: g.cat,
+  })) : [];
+}
+
 function cap(s: string) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
 const KEY = "palevie-style-prefs-v1";
