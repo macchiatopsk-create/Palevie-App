@@ -25,9 +25,9 @@ function persist(items:SavedItem[]):SavedItem[]{const next=normalize(items);safe
 export function replaceWishlist(items:SavedItem[]):SavedItem[]{return persist(items);}
 export function isSaved(id:string,items?:SavedItem[]){return (items??loadWishlist()).some(i=>i.id===id);}
 /** Same garment in the same color is one saved idea, whichever path (season, mood or draping) produced it. Different colors stay separate. */
-export function findSavedPieces(items:SavedItem[],piece:Pick<StylePiece,"query"|"hex">,style:StyleId,colorKey?:string):SavedStylePiece[]{
+export function findSavedPieces(items:SavedItem[],piece:Pick<StylePiece,"query"|"hex">&Partial<Pick<StylePiece,"garment"|"cat">>,style:StyleId,colorKey?:string):SavedStylePiece[]{
   const id=pieceId(style,piece.query,colorKey),hex=String(piece.hex).toLowerCase();
-  return items.filter((i):i is SavedStylePiece=>i.kind==="style"&&(i.id===id||(i.style===style&&i.query===piece.query&&typeof i.hex==="string"&&i.hex.toLowerCase()===hex)));
+  return items.filter((i):i is SavedStylePiece=>i.kind==="style"&&(i.id===id||(i.style===style&&(i.query===piece.query||(Boolean(piece.garment)&&i.garment===piece.garment&&i.cat===piece.cat))&&typeof i.hex==="string"&&i.hex.toLowerCase()===hex)));
 }
 export function isPieceSaved(items:SavedItem[],piece:StylePiece,style:StyleId):boolean{return findSavedPieces(items,piece,style,piece.colorKey).length>0;}
 export function toggleSaved(piece:StylePiece,style:StyleId,toneId:string):{items:SavedItem[];saved:boolean;id:string;removedIds:string[]}{

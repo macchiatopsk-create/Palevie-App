@@ -194,20 +194,33 @@ function loadLib(files, mocks = {}) {
 
   // P3: same garment + same color is one saved item across paths; different colors stay separate.
   check("P3-dedupe-copy", () => {
-    const drapePiece = style.moodStarterPieces(["#FFFFFF"])[0];
-    const seasonPiece = { ...drapePiece, colorKey: undefined };
+    // Real season-path piece (Winter white) vs real draping-path piece (#FFFFFF "Pure white"): different color words, same garment + hex.
+    const seasonAll = style.stylePieces("winter-cool", "casual"), si = seasonAll.findIndex(p => p.hex.toLowerCase() === "#ffffff");
+    assert.ok(si >= 0, "winter palette includes white");
+    const seasonPiece = seasonAll[si], drapePiece = style.moodStarterPieces(["#FFFFFF"])[si];
+    assert.equal(drapePiece.cat, seasonPiece.cat, "same garment slot");
+    assert.notEqual(seasonPiece.query, drapePiece.query, "queries differ by color word (" + seasonPiece.query + " vs " + drapePiece.query + ")");
     assert.ok(wishlist.toggleSaved(drapePiece, "casual", "drape").saved);
     assert.ok(wishlist.isPieceSaved(wishlist.loadWishlist(), seasonPiece, "casual"), "season-path heart shows saved");
     const again = wishlist.toggleSaved(seasonPiece, "casual", "winter");
-    assert.ok(!again.saved && again.items.filter(i => i.query === drapePiece.query).length === 0, "same item is removed, not saved twice");
-    const other = { ...seasonPiece, hex: "#000000" };
-    assert.ok(!wishlist.isPieceSaved([], other, "casual"));
+    assert.ok(!again.saved && again.items.filter(i => i.kind === "style" && String(i.hex).toLowerCase() === "#ffffff" && i.cat === drapePiece.cat).length === 0, "same item is removed, not saved twice");
     assert.ok(wishlist.toggleSaved(drapePiece, "casual", "drape").saved);
-    assert.ok(!wishlist.isPieceSaved(wishlist.loadWishlist(), other, "casual"), "different colors remain separate");
+    assert.ok(!wishlist.isPieceSaved(wishlist.loadWishlist(), { ...seasonPiece, hex: "#17171A", query: "black " + seasonPiece.query }, "casual"), "different colors remain separate");
+    assert.ok(!wishlist.isPieceSaved(wishlist.loadWishlist(), seasonPiece, "office"), "different style remains separate");
+    wishlist.replaceWishlist(wishlist.loadWishlist().filter(i => !(i.kind === "style" && String(i.hex).toLowerCase() === "#ffffff" && i.cat === drapePiece.cat)));
     assert.equal(disc.fashionSourceCopy("palette"), "this palette's colors");
     assert.ok(!/chose in the quiz/.test(disc.fashionSourceCopy("palette")) && /chose in the quiz/.test(disc.fashionSourceCopy("mood")));
     assert.ok(shop.includes("fashionSourceCopy(fashion.source)"), "Shop intro uses the neutral copy helper");
     console.log("PASS P3 dedupe and neutral palette copy");
+  });
+  // P4: a rejected ?palette= link must not hijack the clothes tab when a season profile exists.
+  check("P4-rejected-link-fallback", () => {
+    assert.ok(shop.includes('tab==="clothes"?(usablePaletteMood(preferences,paletteMood)||!profile||!rawProfile?'), "clothes branch uses the usable palette only");
+    assert.ok(!shop.includes('tab==="clothes"?(paletteMood||'), "raw paletteMood no longer forces the palette branch");
+    const rejected = disc.normalizeDiscovery({ mood: "deep", feedback: "no", source: "mood" });
+    assert.equal(disc.usablePaletteMood(rejected, "deep"), false);
+    assert.equal(disc.usablePaletteMood(rejected, "soft"), true);
+    console.log("PASS P4 rejected palette link falls back");
   });
   if (failures.length) throw new Error("Failed: " + failures.join(", "));
 }

@@ -136,6 +136,8 @@ export type StylePiece = {
   icon: string;
   why: string;
   cat: GarmentCat;
+  /** Garment name without color, so the same garment in the same swatch matches across season, mood and draping paths. */
+  garment?: string;
   /** Set when the exact swatch must distinguish otherwise identical searches. */
   colorKey?: string;
 };
@@ -166,6 +168,7 @@ export function stylePieces(toneId: string, style: StyleId, cats?: GarmentCat[],
       icon: g.icon,
       why: g.why,
       cat: g.cat,
+      garment: g.name,
     };
   });
 }
@@ -210,7 +213,7 @@ export function palettePieces(colors: string[], style: StyleId, cats?: GarmentCa
   return pool.map((g, i) => {
     const hex = colors[i % colors.length], word = swatchWord(hex);
     const query = [detail?.pattern === "solids" ? "solid" : "", word, fitWord && (g.cat === "tops" || g.cat === "outerwear") ? fitWord : "", g.name, "women"].filter(Boolean).join(" ");
-    return { label: `${cap(word)} ${g.name}`, query, hex, icon: g.icon, why: g.why, cat: g.cat, colorKey: hex.toLowerCase() };
+    return { label: `${cap(word)} ${g.name}`, query, hex, icon: g.icon, why: g.why, cat: g.cat, garment: g.name, colorKey: hex.toLowerCase() };
   });
 }
 
