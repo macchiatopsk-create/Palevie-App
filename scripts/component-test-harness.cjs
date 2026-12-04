@@ -7,7 +7,7 @@ function cameraStream(){const track=target({readyState:'live',muted:false,enable
 function harness(file,props={},options={}){
  let cursor=0,dirty=true,tree,serial=0,unmounted=false;
  const slots=[],effects=[],timers=new Map(),events=[];
- const doc=target({visibilityState:'visible'}),win=target({});
+ const doc=target({visibilityState:'visible',body:{classList:{add(){},remove(){}}}}),win=target({});
  const video={srcObject:null,paused:true,ended:false,readyState:3,videoWidth:640,videoHeight:480,play(){this.paused=false;return Promise.resolve();}};
  const react={
   useState(initial){const i=cursor++;if(!slots[i])slots[i]={value:typeof initial==='function'?initial():initial};return [slots[i].value,next=>{const v=typeof next==='function'?next(slots[i].value):next;if(!Object.is(v,slots[i].value)){slots[i].value=v;dirty=true;}}];},
@@ -17,13 +17,13 @@ function harness(file,props={},options={}){
 const params=new URLSearchParams(options.search||'');
  const jsx=(type,properties)=>({type,props:properties||{}}),cache=new Map();
  const navigator={userAgent:options.userAgent||'Simulated mobile browser',mediaDevices:{getUserMedia:options.getUserMedia||(()=>Promise.resolve(cameraStream()))}};
- const context=vm.createContext({console,Date,Map,Set,Promise,Array,Object,Math,Number,String,Boolean,Error,DOMException,URL,URLSearchParams,TextEncoder,TextDecoder,Uint8Array,AbortController,AbortSignal,Event,Request,Response,Headers,crypto:require('node:crypto').webcrypto,document:doc,window:win,navigator,process:{env:{}},setTimeout:(fn,ms)=>{const id=++serial;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id)});
+ const context=vm.createContext({console,Date,Map,Set,Promise,Array,Object,Math,Number,String,Boolean,Error,DOMException,URL,URLSearchParams,TextEncoder,TextDecoder,Uint8Array,AbortController,AbortSignal,Event,Request,Response,Headers,crypto:require('node:crypto').webcrypto,document:doc,window:Object.assign(win,options.window||{}),history:{replaceState(){}},navigator,process:{env:{}},setTimeout:(fn,ms)=>{const id=++serial;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id)});
  function load(relative){const absolute=path.resolve(root,relative);if(cache.has(absolute))return cache.get(absolute).exports;const module={exports:{}};cache.set(absolute,module);
   function req(spec){
    if(spec==='react')return react;if(spec==='react/jsx-runtime')return {jsx,jsxs:jsx,Fragment:'fragment'};if(spec==='next/link')return {__esModule:true,default:'a'};
-   if(spec==='next/navigation')return {useSearchParams:()=>params};
-   if(spec==='./icons')return {MARK:{check:'✓'}};
-   if(spec==='./DrapeLiveGuide'||spec==='./PasswordSafetyNotice'||spec==='./MirrorDrapeFullscreen'||spec==='./VerifiedShadePicks')return {__esModule:true,default:'stub-display-component'};
+    if(spec==='./icons')return {MARK:{check:'✓'},NAV_ICON:new Proxy({},{get:()=>'icon'})};
+    if(spec==='next/navigation')return {useRouter:()=>({replace(){},push(){}}),useSearchParams:()=>params};
+    if(spec==='./DrapeLiveGuide'||spec==='./PasswordSafetyNotice'||spec==='./MirrorDrapeFullscreen'||spec==='./VerifiedShadePicks')return {__esModule:true,default:'stub-display-component'};
    if(spec.endsWith('.module.css'))return {__esModule:true,default:new Proxy({},{get:(_,key)=>key})};
    if(spec==='@/lib/analytics')return {track:(name,properties)=>events.push({name,properties})};
    if(spec==='@/lib/supabaseBrowser')return {getSupabaseBrowser:()=>options.supabase||null};
