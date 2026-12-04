@@ -5,6 +5,7 @@ import { loadProfile } from "@/lib/profile";
 import { getToneProfile } from "@/lib/palettes";
 import { catalogProducts } from "@/data/products";
 import { scoreColor, hexToRgb } from "@/lib/color";
+import { hasDocumentedSwatch } from "@/lib/colorDiscovery";
 import { loadWishlist, toggleProduct, productKey, SavedItem, WISHLIST_EVENT } from "@/lib/wishlist";
 import { pushWishlistItem, removeWishlistItem } from "@/lib/cloudWishlist";
 import { loadMakeupPrefs } from "@/lib/beautyPrefs";
@@ -105,7 +106,7 @@ export default function HomeClient() {
   const picks = useMemo(() => {
     if (!tone) return [];
     return catalogProducts
-      .filter(p => p.category === "makeup" && p.colorHex)
+      .filter(p => p.category === "makeup" && p.colorHex && hasDocumentedSwatch(p))
       .map(p => {
         let match = scoreColor(hexToRgb(p.colorHex!), tone).colorFit;
         if (makeupPrefs?.brands?.includes(p.brand)) match = Math.min(99, match + 8);

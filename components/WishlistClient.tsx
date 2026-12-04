@@ -5,6 +5,7 @@ import { loadWishlist, removeSaved, SavedItem, WISHLIST_EVENT } from "@/lib/wish
 import { removeWishlistItem, syncWishlist } from "@/lib/cloudWishlist";
 import { STYLES, loadStyleDetail } from "@/lib/style";
 import { catalogProducts } from "@/data/products";
+import { verifiedAmazonOffer } from "@/lib/shopEligibility";
 import { loadProfile } from "@/lib/profile";
 import { retailers, CLOTHING_RETAILERS } from "@/lib/retailers";
 import { track, getVisitorId } from "@/lib/analytics";
@@ -102,12 +103,13 @@ export default function WishlistClient() {
               <div className="wl-body">
                 <b>{p.brand}</b>
                 <span>{p.name}</span>
-                <small>{p.subcategory}{p.offers[0]?.priceLabel ? ` · ${p.offers[0].priceLabel}` : ""}</small>
+                <small>{p.subcategory}{verifiedAmazonOffer(p)?.priceLabel ? ` · ${verifiedAmazonOffer(p)!.priceLabel}` : ""}</small>
                 <div className="wl-compare">
-                  {p.offers[0] && (() => {
-                    const r = "amazon" as const;
+                  {verifiedAmazonOffer(p) && (() => {
+                    const offer = verifiedAmazonOffer(p)!;
+                    const r = offer.retailer;
                     const rq = new URLSearchParams({ v: getVisitorId(), tone: tone?.id ?? "", utm_source: "wishlist", utm_medium: "affiliate" });
-                    return <a href={`/go/${p.offers[0].id}?${rq.toString()}`} target="_blank" rel="nofollow sponsored noopener noreferrer"
+                    return <a href={`/go/${offer.id}?${rq.toString()}`} target="_blank" rel="nofollow sponsored noopener noreferrer"
                       onClick={() => track("affiliate_outbound_click", { retailer: r, product: p.id, surface: "wishlist_page" })}>Shop on {retailers[r].name}</a>;
                   })()}
                 </div>

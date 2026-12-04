@@ -90,4 +90,23 @@ for(const id of ["nyx-soft-milan","nyx-soft-copenhagen"]){
   assert(p.offers.filter(o=>o.retailer==="amazon"&&elig.amazonAsin(o)===EXPECTED_EXISTING_ASINS[id]).every(o=>o.exactShade===true),"Existing shade's direct Amazon offer must set exactShade: "+id);
 }
 assert(!catalog.some(p=>["nyx-soft-matte-milan","nyx-soft-matte-copenhagen"].includes(p.id)),"No duplicate Milan/Copenhagen records");
+/* PR #103 recheck: wishlist destination, home match scoring, packshot label. */
+const {source}=require("./free-service-test-runtime.cjs");
+for(const id of ["nyx-soft-milan","nyx-soft-copenhagen"]){
+  const p=byId.get(id),v=elig.verifiedAmazonOffer(p);
+  assert(v&&v.retailer==="amazon"&&v.id!==p.offers[0].id,"Precondition: Amazon offer is not offers[0] for "+id);
+}
+const wl=source("components/WishlistClient.tsx");
+assert(!/p\.offers\[0\]/.test(wl),"Wishlist must not pick its destination by array position");
+assert(/verifiedAmazonOffer\(p\)/.test(wl)&&/\/go\/\$\{offer\.id\}/.test(wl)&&/retailer:\s*r\b/.test(wl)&&/const r = offer\.retailer/.test(wl),"Wishlist link and logged retailer must come from the same verified offer");
+const home=source("components/HomeClient.tsx");
+assert(/\.filter\(p => p\.category === "makeup" && p\.colorHex && hasDocumentedSwatch\(p\)\)/.test(home),"Home match scoring must exclude non-documented (illustrative) colors");
+const disc=rt.load("lib/colorDiscovery.ts");
+for(const p of mod.verifiedSingleShadeProducts)assert.equal(disc.hasDocumentedSwatch(p),false,"Illustrative product must be excluded from home scoring: "+p.id);
+const lbl=rt.load("lib/lipPackLabel.ts").lipPackLabel;
+for(const p of mod.verifiedSingleShadeProducts.filter(x=>x.brand==="NYX"&&/Lip Cream/.test(x.name)))assert.notEqual(lbl(p),"BUTTER GLOSS","Not a Butter Gloss: "+p.name);
+assert.equal(lbl(byId.get("nyx-soft-matte-zurich")),"SOFT MATTE");
+assert.equal(lbl({brand:"NYX",name:"Butter Gloss · Tiramisu"}),"BUTTER GLOSS");
+assert.equal(lbl({brand:"NYX",name:"Powder Puff Lippie Lip Cream · Will Power"}),"LIP COLOR");
+assert(/lipPackLabel\(p\)/.test(source("components/ShopProductVisual.tsx"))&&!/"BUTTER GLOSS"/.test(source("components/ShopProductVisual.tsx")),"Packshot must use lipPackLabel");
 console.log("VERIFIED_SINGLE_SHADES_PASS ported_asins="+asins.length+" new_records="+mod.verifiedSingleShadeProducts.length);
