@@ -14,15 +14,16 @@ function harness(file,props={},options={}){
   useRef(initial){const i=cursor++;if(!slots[i])slots[i]={value:{current:initial}};return slots[i].value;},
   useEffect(fn,deps){const i=cursor++,old=slots[i];const changed=!old||!deps||deps.some((v,n)=>!Object.is(v,old.deps?.[n]));if(changed){slots[i]={deps,cleanup:old?.cleanup};effects.push(()=>{slots[i].cleanup?.();slots[i].cleanup=fn();});}},
  };
+const params=new URLSearchParams(options.search||'');
  const jsx=(type,properties)=>({type,props:properties||{}}),cache=new Map();
  const navigator={userAgent:options.userAgent||'Simulated mobile browser',mediaDevices:{getUserMedia:options.getUserMedia||(()=>Promise.resolve(cameraStream()))}};
  const context=vm.createContext({console,Date,Map,Set,Promise,Array,Object,Math,Number,String,Boolean,Error,DOMException,URL,URLSearchParams,TextEncoder,TextDecoder,Uint8Array,AbortController,AbortSignal,Event,Request,Response,Headers,crypto:require('node:crypto').webcrypto,document:doc,window:Object.assign(win,options.window||{}),history:{replaceState(){}},navigator,process:{env:{}},setTimeout:(fn,ms)=>{const id=++serial;timers.set(id,{fn,ms});return id;},clearTimeout:id=>timers.delete(id)});
  function load(relative){const absolute=path.resolve(root,relative);if(cache.has(absolute))return cache.get(absolute).exports;const module={exports:{}};cache.set(absolute,module);
   function req(spec){
    if(spec==='react')return react;if(spec==='react/jsx-runtime')return {jsx,jsxs:jsx,Fragment:'fragment'};if(spec==='next/link')return {__esModule:true,default:'a'};
-   if(spec==='./icons')return {MARK:{check:'✓'},NAV_ICON:new Proxy({},{get:()=>'icon'})};
-   if(spec==='next/navigation')return {useRouter:()=>({replace(){},push(){}})};
-   if(spec==='./DrapeLiveGuide'||spec==='./PasswordSafetyNotice')return {__esModule:true,default:'stub-display-component'};
+    if(spec==='./icons')return {MARK:{check:'✓'},NAV_ICON:new Proxy({},{get:()=>'icon'})};
+    if(spec==='next/navigation')return {useRouter:()=>({replace(){},push(){}}),useSearchParams:()=>params};
+    if(spec==='./DrapeLiveGuide'||spec==='./PasswordSafetyNotice'||spec==='./MirrorDrapeFullscreen'||spec==='./VerifiedShadePicks')return {__esModule:true,default:'stub-display-component'};
    if(spec.endsWith('.module.css'))return {__esModule:true,default:new Proxy({},{get:(_,key)=>key})};
    if(spec==='@/lib/analytics')return {track:(name,properties)=>events.push({name,properties})};
    if(spec==='@/lib/supabaseBrowser')return {getSupabaseBrowser:()=>options.supabase||null};
