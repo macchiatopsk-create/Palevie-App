@@ -55,7 +55,10 @@ vm.runInNewContext(compile(fs.readFileSync(path.join(root, "lib/server/serverVis
 vm.runInNewContext(compiled, {
   exports: routeModule.exports,
   module: routeModule,
-  process, URL, Request, Response, console,
+  // Run the route as production regardless of the build environment: Vercel preview
+  // builds set VERCEL_ENV=preview, where the route deliberately ignores events.
+  process: { ...process, env: { ...process.env, VERCEL_ENV: "production" } },
+  URL, Request, Response, console,
   require(name) {
     if (name === "next/server") return {
       NextResponse: { json: (body, init = {}) => new Response(JSON.stringify(body), {
