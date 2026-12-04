@@ -1,4 +1,5 @@
 import { getToneProfile } from "./palettes";
+import { DRAPE_PAIRS } from "./drapingState";
 
 /**
  * Style preferences: the user picks the aesthetics they like, Palevie
@@ -135,6 +136,10 @@ export type StylePiece = {
   icon: string;
   why: string;
   cat: GarmentCat;
+  /** Garment name without color, so the same garment in the same swatch matches across season, mood and draping paths. */
+  garment?: string;
+  /** Set when the exact swatch must distinguish otherwise identical searches. */
+  colorKey?: string;
 };
 
 /** Compose concrete pieces per style, rotating the season's colors across garments. */
@@ -163,8 +168,65 @@ export function stylePieces(toneId: string, style: StyleId, cats?: GarmentCat[],
       icon: g.icon,
       why: g.why,
       cat: g.cat,
+      garment: g.name,
     };
   });
+}
+
+/** Plain-language color word for a hex swatch, so saved ideas and searches carry the actual color. */
+export function colorWord(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return "color";
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60;
+  if (l < 0.1) return "black";
+  if (s < 0.1) return l > 0.92 ? "white" : l > 0.7 ? "light gray" : l > 0.35 ? "gray" : "charcoal";
+  const soft = s < 0.4, light = l > 0.75, dark = l < 0.3;
+  let base: string;
+  if (h < 15 || h >= 345) base = soft ? "dusty rose" : dark ? "burgundy" : "red";
+  else if (h < 40) base = l < 0.5 ? "brown" : soft ? "tan" : "orange";
+  else if (h < 65) base = l < 0.5 ? "mustard" : "yellow";
+  else if (h < 165) base = l < 0.5 ? "olive green" : "green";
+  else if (h < 200) base = "teal";
+  else if (h < 255) base = "blue";
+  else if (h < 290) base = soft ? "mauve" : "purple";
+  else base = soft ? "dusty pink" : dark ? "plum" : light ? "pink" : "magenta";
+  return light && !/pink|rose|tan/.test(base) ? `light ${base}` : base;
+}
+
+/** Name for a swatch: an existing draping name ("Soft ivory", "Camel") wins; only unnamed colors are approximated by hue. */
+export function swatchWord(hex: string): string {
+  const key = hex.toLowerCase();
+  for (const pair of DRAPE_PAIRS) for (const c of pair.colors) if (c.hex.toLowerCase() === key) return c.label.toLowerCase();
+  return colorWord(hex);
+}
+
+/** Pieces for one style in the given swatches. Palette colors only change color; style, garment types, fit and pattern preferences still apply. */
+export function palettePieces(colors: string[], style: StyleId, cats?: GarmentCat[], detail?: StyleDetail, fit?: FitPref | null): StylePiece[] {
+  if (!colors.length) return [];
+  const pool = cats && cats.length ? GARMENTS[style].filter(g => cats.includes(g.cat)) : GARMENTS[style];
+  const fitWord = fit === "oversized" ? "oversized" : fit === "fitted" ? "fitted" : "";
+  return pool.map((g, i) => {
+    const hex = colors[i % colors.length], word = swatchWord(hex);
+    const query = [detail?.pattern === "solids" ? "solid" : "", word, fitWord && (g.cat === "tops" || g.cat === "outerwear") ? fitWord : "", g.name, "women"].filter(Boolean).join(" ");
+    return { label: `${cap(word)} ${g.name}`, query, hex, icon: g.icon, why: g.why, cat: g.cat, garment: g.name, colorKey: hex.toLowerCase() };
+  });
+}
+
+/** Casual starter pieces in the given swatches (no saved style preferences). */
+export function moodStarterPieces(colors: string[]): StylePiece[] {
+  return palettePieces(colors, "casual");
+}
+
+/** Sections for palette-driven fashion. Saved styles / clothing types are kept; casual starters only appear when nothing is saved. */
+export function paletteFashionSections(colors: string[], styleIds: StyleId[], cats: GarmentCat[], detail?: StyleDetail, fit?: FitPref | null): { style: StyleId; saved: boolean; pieces: StylePiece[] }[] {
+  const hasPrefs = styleIds.length > 0 || cats.length > 0;
+  if (!hasPrefs) return [{ style: "casual", saved: false, pieces: moodStarterPieces(colors) }];
+  return (styleIds.length ? styleIds : (["casual"] as StyleId[])).map(style => ({ style, saved: true, pieces: palettePieces(colors, style, cats, detail, fit) }));
 }
 
 function cap(s: string) { return s.charAt(0).toUpperCase() + s.slice(1); }

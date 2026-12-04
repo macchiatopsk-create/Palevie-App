@@ -10,6 +10,7 @@ import { QUICK_INDEXES,QUICK_KEY,QUICK_RESULT_KEY,initialQuickState,normalizeQui
 import { readStoredJson,safeStorage } from "@/lib/safeStorage";
 import { isShortQuickTap,isSyntheticQuickTouchClick,type QuickTouchPoint,type QuickTouchHandled } from "@/lib/quickQuizTouch";
 import ResultProductPicks from "./ResultProductPicks";
+import ResultShopPaths from "./ResultShopPaths";
 import styles from "./QuickQuizClient.module.css";
 const MOODS:ColorMoodId[]=["soft","bright","deep","warm","cool"];
 export default function QuickQuizClient({detail=false,retake=false,showResult=false,startQuestions=false}:{detail?:boolean;retake?:boolean;showResult?:boolean;startQuestions?:boolean}){
@@ -156,6 +157,7 @@ export default function QuickQuizClient({detail=false,retake=false,showResult=fa
         {feedback==="no"&&<small>We won't use this mood for recommendations. Choose another mood or try guided comparisons.</small>}{feedback==="unsure"&&<small>You can compare colors beside your face, or browse Shop without finishing draping.</small>}
       </div>
     </details>
+    {feedback!=="no"&&<ResultShopPaths mood={active}/>}
     {feedback!=="no"?<ResultProductPicks mood={active}/>:<p className={styles.desc}>No product picks from this mood. Choose another color mood above, or <Link href="/shop">browse the full Shop</Link>.</p>}
     <div className={styles.scanFirst}>
       <p>Optional: compare colors beside your face.</p>
