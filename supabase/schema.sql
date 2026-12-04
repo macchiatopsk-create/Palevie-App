@@ -90,11 +90,13 @@ create table if not exists public.outbound_clicks (
   offer_id text not null,
   product_id text not null,
   retailer text not null,
+  tone_id text,
   attribution jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
 create index if not exists outbound_clicks_created_idx on public.outbound_clicks(created_at desc);
 create index if not exists outbound_clicks_product_idx on public.outbound_clicks(product_id, created_at desc);
+create index if not exists outbound_clicks_tone_id_created_at_idx on public.outbound_clicks(tone_id, created_at desc);
 
 -- A partner-network postback/import can later write attributed purchases here.
 create table if not exists public.affiliate_conversions (
