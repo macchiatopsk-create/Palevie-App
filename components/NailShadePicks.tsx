@@ -35,16 +35,16 @@ export default function NailShadePicks({ products, paletteLabel, toneId }: Props
         const context = { surface, category: "beauty", product: product.id, offer_id: offer.id, retailer: offer.retailer };
         return <article key={product.id} className={styles.product}>
           <div className={styles.productTop}>
-            <span className={styles.swatch} style={{ backgroundColor: product.colorHex }} role="img" aria-label="Illustrative polish color" />
+            <span className={styles.swatch} style={{ backgroundColor: product.colorHex }} aria-hidden="true" />
             <div><span className={styles.brand}>{product.brand}</span><ProductHeading>{product.name}</ProductHeading></div>
           </div>
           <a className={styles.buy} href={`/go/${offer.id}?${params}`} target="_blank" rel="nofollow sponsored noopener noreferrer"
-            aria-label={`View ${product.brand} ${product.name} on Amazon`}
+            aria-label={`View shade on Amazon ↗ — ${product.brand} ${product.name}`}
             onClick={() => {
               track("discovery_product_clicked", context);
               outboundClickEvents(offer.retailer).forEach(event => track(event, context));
             }}>View shade on Amazon ↗</a>
-          <button type="button" className={styles.save} aria-pressed={saved} aria-label={`${saved ? "Unsave" : "Save"} ${product.name}`}
+          <button type="button" className={styles.save} aria-pressed={saved} aria-label={`Save ${product.brand} ${product.name}`}
             onClick={() => track(toggleProduct(product.id) ? "wishlist_added" : "wishlist_removed", context)}>
             {saved ? "♥ Saved to your list" : "♡ Save for later"}
           </button>

@@ -12,6 +12,11 @@ function harness(file,props={},options={}){
  const react={
   useState(initial){const i=cursor++;if(!slots[i])slots[i]={value:typeof initial==='function'?initial():initial};return [slots[i].value,next=>{const v=typeof next==='function'?next(slots[i].value):next;if(!Object.is(v,slots[i].value)){slots[i].value=v;dirty=true;}}];},
   useRef(initial){const i=cursor++;if(!slots[i])slots[i]={value:{current:initial}};return slots[i].value;},
+  useMemo(create,deps){
+   const i=cursor++,old=slots[i];
+   if(!old||!deps||deps.some((value,n)=>!Object.is(value,old.deps?.[n])))slots[i]={deps,value:create()};
+   return slots[i].value;
+  },
   useEffect(fn,deps){const i=cursor++,old=slots[i];const changed=!old||!deps||deps.some((v,n)=>!Object.is(v,old.deps?.[n]));if(changed){slots[i]={deps,cleanup:old?.cleanup};effects.push(()=>{slots[i].cleanup?.();slots[i].cleanup=fn();});}},
  };
 const params=new URLSearchParams(options.search||'');
@@ -25,7 +30,7 @@ const params=new URLSearchParams(options.search||'');
     if(spec==='next/navigation')return {useRouter:()=>({replace(){},push(){}}),useSearchParams:()=>params};
     if(spec==='./DrapeLiveGuide'||spec==='./PasswordSafetyNotice'||spec==='./MirrorDrapeFullscreen'||spec==='./VerifiedShadePicks')return {__esModule:true,default:'stub-display-component'};
    if(spec.endsWith('.module.css'))return {__esModule:true,default:new Proxy({},{get:(_,key)=>key})};
-   if(spec==='@/lib/analytics')return {track:(name,properties)=>events.push({name,properties})};
+   if(spec==='@/lib/analytics')return {getVisitorId:()=>'test-visitor',track:(name,properties)=>events.push({name,properties})};
    if(spec==='@/lib/supabaseBrowser')return {getSupabaseBrowser:()=>options.supabase||null};
    const base=spec.startsWith('@/')?path.join(root,spec.slice(2)):path.resolve(path.dirname(absolute),spec);
    for(const suffix of ['','.ts','.tsx','.cjs'])if(fs.existsSync(base+suffix)&&fs.statSync(base+suffix).isFile())return load(base+suffix);

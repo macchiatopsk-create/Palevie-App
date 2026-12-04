@@ -13,7 +13,7 @@ export function isColorMood(value:unknown):value is ColorMoodId{return typeof va
 export function startingColorMood(answer:number|null|undefined):ColorMoodId|null{return answer===0?"soft":answer===1?"bright":answer===2?"deep":null;}
 export function isColorHex(value:unknown):value is string{return typeof value==="string"&&/^#[a-f0-9]{6}$/i.test(value);}
 // Oklab distance compares documented display swatches, not color on a person's skin.
-function oklab(hex:string):[number,number,number]{
+export function oklab(hex:string):[number,number,number]{
   const [r,g,b]=[1,3,5].map(i=>{const x=parseInt(hex.slice(i,i+2),16)/255;return x<=0.04045?x/12.92:Math.pow((x+0.055)/1.055,2.4);});
   const l=Math.cbrt(0.4122214708*r+0.5363325363*g+0.0514459929*b);
   const m=Math.cbrt(0.2119034982*r+0.6806995451*g+0.1073969566*b);

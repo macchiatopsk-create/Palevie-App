@@ -45,7 +45,7 @@ function componentHarness(startQuestions=true){
   "@/lib/quickQuizState":state,
   "@/lib/quickQuizTouch":touch,
   "@/lib/safeStorage":{readStoredJson:()=>null,safeStorage:{setItem:(...args)=>storage.push(args),removeItem:()=>{}}},
-  "./ResultProductPicks":{default:"result-product-picks"},
+  "./ResultProductPicks":{__esModule:true,default:"result-product-picks"},
   "./ResultShopPaths":{default:"result-shop-paths"},
   "./QuickQuizClient.module.css":{__esModule:true,default:styles}
  };
@@ -80,6 +80,15 @@ test("single Android touch on each of seven real question buttons advances exact
  }
  assert.equal(h.events.filter(x=>x.name==="quiz_quick_answered").length,7);
  assert.equal(h.events.filter(x=>x.name==="quiz_quick_completed").length,1);
+});
+test("rejecting a completed palette hides its product recommendations, including nails",()=>{
+ const h=componentHarness();
+ for(let i=0;i<7;i++)h.buttons()[0].props.onClick({detail:0});
+ const hasPicks=()=>h.walk(h.render()).some(node=>node.type==="result-product-picks");
+ assert.ok(hasPicks(),"A completed quiz should show its product sections");
+ const reject=h.walk(h.render()).find(node=>node.type==="button"&&node.props.children==="Not really");
+ reject.props.onClick();
+ assert.equal(hasPicks(),false,"Rejected moods must hide the entire product section");
 });
 test("scroll gesture does not answer; click-only and keyboard still work",()=>{
  const h=componentHarness(),b=h.buttons()[0];let prevented=0;

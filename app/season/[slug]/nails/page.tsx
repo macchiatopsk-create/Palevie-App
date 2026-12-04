@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import NailShadePicks from "@/components/NailShadePicks";
-import { nailShadePicks } from "@/lib/nailPicks";
+import { seasonNailShadePicks } from "@/lib/nailPicks";
 import { seasonPageData, seasonSlugs, toneIdFromSlug } from "@/lib/seasonPages";
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -31,7 +31,7 @@ export default async function SeasonNailsPage({ params }: PageProps) {
   const id = toneIdFromSlug(slug);
   if (!id) notFound();
   const { tone } = seasonPageData(id);
-  const products = nailShadePicks(tone.colors);
+  const products = seasonNailShadePicks(tone);
 
   return <div className="app-wrap narrow h2-wrap sea">
     <div className="h2-top"><Link href="/" className="h2-brand">Palevie</Link></div>
