@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/prepare-drape-guide.mjs && next dev",
-    "build": "node scripts/test-analytics-reliability.cjs && node scripts/test-free-service.cjs && node scripts/test-mobile-safety.cjs && node scripts/test-tone-evidence.cjs && node scripts/test-scan-fallback.cjs && node scripts/test-drape-guide.cjs && node scripts/test-drape-look-score.cjs && node scripts/test-tryon-coverage.cjs && node scripts/test-tryon-lighting.cjs && node scripts/test-tryon-shade-fill.cjs && node scripts/test-shade-audit.cjs && node scripts/test-rare-swatch-calibration.cjs && node scripts/test-merit-photo-swatches.cjs && node scripts/test-mega-catalog.cjs && node scripts/test-quiz-entry.cjs && node scripts/test-quiz-touch.cjs && node scripts/test-result-shopping.cjs && node scripts/test-server-visit-analytics.cjs && node scripts/test-search-discovery.cjs && node scripts/test-marketing-ops.cjs && node scripts/test-camera-events.cjs && node scripts/prepare-drape-guide.mjs && next build",
+    "build": "node scripts/test-analytics-reliability.cjs && node scripts/test-free-service.cjs && node scripts/test-mobile-safety.cjs && node scripts/test-tone-evidence.cjs && node scripts/test-scan-fallback.cjs && node scripts/test-drape-guide.cjs && node scripts/test-drape-look-score.cjs && node scripts/test-tryon-coverage.cjs && node scripts/test-tryon-lighting.cjs && node scripts/test-tryon-shade-fill.cjs && node scripts/test-shade-audit.cjs && node scripts/test-rare-swatch-calibration.cjs && node scripts/test-merit-photo-swatches.cjs && node scripts/test-mega-catalog.cjs && node scripts/test-quiz-entry.cjs && node scripts/test-quiz-touch.cjs && node scripts/test-result-shopping.cjs && node scripts/test-server-visit-analytics.cjs && node scripts/test-search-discovery.cjs && node scripts/test-marketing-ops.cjs && node scripts/test-camera-events.cjs && npm run test:quiz && npm run test:skin && node scripts/test-mobile-journey.cjs && node scripts/test-shopping-paths.cjs && node scripts/test-verified-single-shades.cjs && node scripts/test-logout.cjs && node scripts/test-outbound-schema.cjs && node scripts/prepare-drape-guide.mjs && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:free-service": "node scripts/test-free-service.cjs",
@@ -26,7 +26,12 @@
     "marketing:report": "node scripts/marketing-ops.cjs report",
     "marketing:review": "node scripts/marketing-ops.cjs review",
     "test:marketing": "node scripts/test-marketing-ops.cjs",
-    "test:camera-events": "node scripts/test-camera-events.cjs"
+    "test:camera-events": "node scripts/test-camera-events.cjs",
+    "test:mobile-journey": "node scripts/test-mobile-journey.cjs",
+    "test:shopping-paths": "node scripts/test-shopping-paths.cjs",
+    "test:verified-shades": "node scripts/test-verified-single-shades.cjs",
+    "test:logout": "node scripts/test-logout.cjs",
+    "test:outbound-schema": "node scripts/test-outbound-schema.cjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.32",

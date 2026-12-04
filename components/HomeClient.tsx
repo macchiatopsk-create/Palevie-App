@@ -4,7 +4,7 @@ import Link from "next/link";
 import { loadProfile } from "@/lib/profile";
 import { getToneProfile } from "@/lib/palettes";
 import { catalogProducts } from "@/data/products";
-import { scoreColor, hexToRgb } from "@/lib/color";
+import { homeMatchPicks } from "@/lib/homePicks";
 import { loadWishlist, toggleProduct, productKey, SavedItem, WISHLIST_EVENT } from "@/lib/wishlist";
 import { pushWishlistItem, removeWishlistItem } from "@/lib/cloudWishlist";
 import { loadMakeupPrefs } from "@/lib/beautyPrefs";
@@ -104,15 +104,7 @@ export default function HomeClient() {
 
   const picks = useMemo(() => {
     if (!tone) return [];
-    return catalogProducts
-      .filter(p => p.category === "makeup" && p.colorHex)
-      .map(p => {
-        let match = scoreColor(hexToRgb(p.colorHex!), tone).colorFit;
-        if (makeupPrefs?.brands?.includes(p.brand)) match = Math.min(99, match + 8);
-        return { p, match };
-      })
-      .sort((a, b) => b.match - a.match)
-      .slice(0, 6);
+    return homeMatchPicks(catalogProducts, tone, makeupPrefs?.brands);
   }, [tone, makeupPrefs]);
 
   /** One shade a day, chosen from the person's own palette — same for everyone

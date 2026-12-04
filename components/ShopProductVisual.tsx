@@ -1,4 +1,5 @@
 import type {CatalogProduct} from "@/lib/types";
+import { lipPackLabel } from "@/lib/lipPackLabel";
 
 /**
  * Original vector packshots. They borrow only broad real-world bottle/compact
@@ -140,7 +141,7 @@ export default function ShopProductVisual({product:p}:{product:Item}){
       {shine}
       <rect x="89" y="119" width="42" height="35" rx="3" fill="#FFFAFA" opacity=".68"/>
       {logo(134,p.brand==="Maybelline"?8:brandSize,"#51404A")}
-      <text x="110" y="145" textAnchor="middle" fontSize="6.5" fill="#795E6C">{p.brand==="NYX"?"BUTTER GLOSS":"LIP COLOR"}</text>
+      <text x="110" y="145" textAnchor="middle" fontSize="6.5" fill="#795E6C">{lipPackLabel(p)}</text>
     </>;
   } else if(p.subcategory==="lip"){
     packshot=<>
