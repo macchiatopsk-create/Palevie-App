@@ -65,7 +65,7 @@ async function test(name,cb){await cb();passed++;console.log("PASS scan/mobile: 
    assert(!component.includes("typeof createImageBitmap===\"undefined\""));
  });
  await test("mobile result cannot grow from min-content long text and mood buttons wrap",()=>{
-   const style=fs.readFileSync(path.join(root,"components/QuickQuizClient.module.css"),"utf8");
+   const style=fs.readFileSync(path.join(root,"components/QuickQuizClient.module.css"),"utf8").replace(/\r\n/g,"\n");
    assert(style.includes("width:100%;\n  max-width:560px;\n  min-width:0"));
    assert(style.includes("grid-template-columns:repeat(2,minmax(0,1fr))"));
    assert(style.includes(".scanPrimary,.scanMirror,.scanEntry,.drapeButton"));

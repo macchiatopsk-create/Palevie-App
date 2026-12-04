@@ -17,7 +17,7 @@ function runtime(options={}){
   const compiled=ts.transpileModule(fs.readFileSync(absolute,'utf8'),{fileName:absolute,reportDiagnostics:true,compilerOptions:{target:ts.ScriptTarget.ES2020,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}});
   const errors=(compiled.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error);assert.equal(errors.length,0,'TS syntax: '+absolute+' '+errors.map(d=>ts.flattenDiagnosticMessageText(d.messageText,' ')).join('; '));
   const module={exports:{}};cache.set(absolute,module);
-  const req=spec=>{if(spec==='next/server')return next;if(spec==='crypto'||spec==='node:crypto')return require('node:crypto');if(spec.endsWith('/supabaseAdmin')||spec==='./supabaseAdmin')return {getSupabaseAdmin:()=>database};if(spec.startsWith('.')||spec.startsWith('@/'))return load(resolve(spec,absolute));if(options.modules?.[spec])return options.modules[spec];throw Error('External module not allowed: '+spec);};
+  const req=spec=>{if(spec==='next/server')return next;if(spec==='crypto'||spec==='node:crypto')return require('node:crypto');if(spec.endsWith('/supabaseAdmin')||spec==='./supabaseAdmin')return {getSupabaseAdmin:()=>database};if(options.modules?.[spec])return options.modules[spec];if(spec.startsWith('.')||spec.startsWith('@/'))return load(resolve(spec,absolute));throw Error('External module not allowed: '+spec);};
   vm.runInContext('(function(require,module,exports,__filename,__dirname){'+compiled.outputText+'\n})',context,{filename:absolute})(req,module,module.exports,absolute,path.dirname(absolute));return module.exports;
  }
  function setDb(nextDatabase){database=nextDatabase;}

@@ -26,6 +26,19 @@ export function swatchDistance(a:string,b:string):number{
 }
 // Product-design cutoff, not a validated cosmetic/perceptual accuracy threshold.
 export const MAX_SWATCH_DISTANCE=12;
+
+/** Find a product's closest palette color using the result-page lip shade cutoff. */
+export function nearbyPaletteColor(hex: string, palette: readonly string[]) {
+  let closest: { referenceHex: string; distance: number } | undefined;
+  for (const referenceHex of palette) {
+    const distance = swatchDistance(referenceHex, hex);
+    if (distance <= MAX_SWATCH_DISTANCE && (!closest || distance < closest.distance)) {
+      closest = { referenceHex, distance };
+    }
+  }
+  return closest;
+}
+
 export function hasDocumentedSwatch(product:CatalogProduct):boolean{
   return shadeEvidence(product)==="brand-digital";
 }

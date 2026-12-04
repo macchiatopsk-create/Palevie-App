@@ -1,5 +1,5 @@
 import type { CatalogProduct } from "./types";
-import { COLOR_MOODS, hasDocumentedSwatch, isColorMood, MAX_SWATCH_DISTANCE, swatchDistance, type ColorMoodId } from "./colorDiscovery";
+import { COLOR_MOODS, hasDocumentedSwatch, isColorMood, nearbyPaletteColor, type ColorMoodId } from "./colorDiscovery";
 import { amazonAsin, verifiedAmazonOffer } from "./shopEligibility";
 
 export const RESULT_SHOPPING_VERSION = "product_first_v1";
@@ -71,9 +71,8 @@ export function resultProductPicks(products: CatalogProduct[], mood: ColorMoodId
     if (product.category !== "makeup" || !hasDocumentedSwatch(product) || !verifiedAmazonOffer(product)) continue;
     const details = productBuyingDetails(product);
     if (!details || (prefs.category !== "all" && details.category !== prefs.category) || (prefs.finish !== "any" && details.finish !== prefs.finish)) continue;
-    const referenceHex = [...references].sort((a,b)=>swatchDistance(a,product.colorHex!)-swatchDistance(b,product.colorHex!))[0];
-    const distance = swatchDistance(referenceHex,product.colorHex!);
-    if (distance <= MAX_SWATCH_DISTANCE) candidates.push({product,details,referenceHex,distance});
+    const match = nearbyPaletteColor(product.colorHex!, references);
+    if (match) candidates.push({product,details,...match});
   }
   candidates.sort((a,b)=>a.distance-b.distance || a.product.id.localeCompare(b.product.id));
   const picked: ResultProduct[] = [], asins = new Set<string>(), families = new Set<string>();

@@ -25,7 +25,7 @@ import {isClearGloss,shadeEvidence,shadeEvidenceLabel} from "@/lib/shadeEvidence
 import ShopProductVisual from "./ShopProductVisual";
 import styles from "./ShopClient.module.css";
 import { offerMedium, outboundClickEvents } from "@/lib/offerLinks";
-type Tab="all"|"beauty"|"lip"|"gloss"|"eyeshadow"|"blush"|"highlighter"|"cushion"|"skincare"|"clothes";
+type Tab="all"|"beauty"|"lip"|"gloss"|"eyeshadow"|"blush"|"nail"|"highlighter"|"cushion"|"skincare"|"clothes";
 function read<T>(fn:()=>T,fallback:T):T{try{return fn();}catch{return fallback;}}
 function offerPriceLabel(offer:ProductOffer):string|null{
   if(offer.priceDisplayAuthorized!==true)return null;
@@ -36,7 +36,7 @@ function offerPriceLabel(offer:ProductOffer):string|null{
   return null;
 }
 const shopCategory=(t:Tab)=>t==="clothes"?"fashion":t==="skincare"?"skincare":t==="all"?"all":"beauty";
-const TAB_PARAMS=["all","clothes","beauty","skincare","lip","gloss","eyeshadow","blush","highlighter","cushion"];
+const TAB_PARAMS=["all","clothes","beauty","skincare","lip","gloss","eyeshadow","blush","nail","highlighter","cushion"];
 export default function ShopClient(){
   const shopProducts=useMemo(()=>visibleShopProducts(catalogProducts),[]);
   // Chunking avoids rendering hundreds of heavy SVG cards on a small phone.
@@ -95,9 +95,9 @@ export default function ShopClient(){
     {drapeProduct&&drapeShades.length>0&&<ShadeDrape title={`${drapeProduct.brand} · ${drapeProduct.name}`} subtitle="Illustrative color comparison, not a personal-color accuracy score" shades={drapeShades} saved={wl.some(w=>w.id===productKey(drapeProduct.id))} onSave={()=>heart(drapeProduct.id,drapeProduct.name)} shopHref={drapeOffer?href(drapeOffer.id,"shade_drape",drapeOffer.retailer==="amazon"?"affiliate":"referral"):undefined} onShop={()=>{if(drapeOffer){track("shade_drape_shop_click",{product:drapeProduct.id});track("retailer_outbound_click",{retailer:drapeOffer.retailer,product:drapeProduct.id,category:drapeProduct.category==="makeup"?"beauty":drapeProduct.category,surface:"shade_drape"});if(drapeOffer.retailer==="amazon")track("affiliate_outbound_click",{retailer:"amazon",product:drapeProduct.id,category:"beauty",surface:"shade_drape"});}}} onClose={()=>setDraping(null)}/>}
     <div className="h2-top"><span className="h2-brand">Palevie</span><div className="h2-topbtns"><Link href="/wishlist" className="h2-ic" aria-label="My list">{NAV_ICON.heart}</Link><Link href="/account" className="h2-ic" aria-label="Account">{NAV_ICON.user}</Link></div></div>
     <div className="sh-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg><input aria-label="Search products, brands, or shades" value={qtext} onChange={e=>setQtext(e.target.value)} placeholder="Search products, brands, or shades"/></div>
-    <div className="sh-pills">{([["all","All"],["clothes","Fashion"],["beauty","Beauty"],["lip","Lipstick"],["gloss","Gloss & oils"],["blush","Cheeks"],["eyeshadow","Eyes"],["highlighter","Glow"],["cushion","Base"],["skincare","Skincare"]] as const).map(([key,label])=><button type="button" key={key} className={tab===key?"on":""} onClick={()=>{setTab(key);if(key==="skincare"||key==="clothes"){setTryOnOnly(false);setDigitalOnly(false);}try{const u=new URL(window.location.href);u.searchParams.set("tab",key);window.history.replaceState(null,"",u.toString());}catch{}track("shop_category_selected",{category:shopCategory(key),tab:key,surface:"shop_filter"});}}>{label}</button>)}</div>
+    <div className="sh-pills">{([["all","All"],["clothes","Fashion"],["beauty","Beauty"],["lip","Lipstick"],["gloss","Gloss & oils"],["blush","Cheeks"],["eyeshadow","Eyes"],["highlighter","Glow"],["cushion","Base"],["nail","Nails"],["skincare","Skincare"]] as const).map(([key,label])=><button type="button" key={key} className={tab===key?"on":""} onClick={()=>{setTab(key);if(key==="skincare"||key==="clothes"||key==="nail"){setTryOnOnly(false);setDigitalOnly(false);}try{const u=new URL(window.location.href);u.searchParams.set("tab",key);window.history.replaceState(null,"",u.toString());}catch{}track("shop_category_selected",{category:shopCategory(key),tab:key,surface:"shop_filter"});}}>{label}</button>)}</div>
     {tab!=="clothes"&&<><div className="sh-brand-filter"><span className="sh-brand-filter-label">Brand</span><div className={`sh-brand-select${brandMenu?" open":""}`}><button type="button" className="sh-brand-select-trigger" aria-haspopup="listbox" aria-expanded={brandMenu} onClick={()=>setBrandMenu(v=>!v)}><span>{brandFilter||`All brands (${brands.length})`}</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 7.5 4.5 4.5 4.5-4.5"/></svg></button>{brandMenu&&<div className="sh-brand-select-menu" role="listbox" aria-label="Choose brand"><button type="button" role="option" aria-selected={!brandFilter} className={!brandFilter?"selected":""} onClick={()=>{setBrandFilter("");setBrandMenu(false);}}><span className="sh-brand-dot all"/><span>All brands</span><small>{brands.length}</small></button>{brands.map((b,i)=><button type="button" role="option" aria-selected={brandFilter===b} className={brandFilter===b?"selected":""} key={b} onClick={()=>{setBrandFilter(b);setBrandMenu(false);}}><span className={`sh-brand-dot d${i%5}`}/><span>{b}</span>{brandFilter===b&&<b aria-hidden="true">✓</b>}</button>)}</div>}</div></div></>}
-    {tab!=="clothes"&&tab!=="skincare"&&<div className={styles.tryOnFilterRow}>
+    {tab!=="clothes"&&tab!=="skincare"&&tab!=="nail"&&<div className={styles.tryOnFilterRow}>
       <button type="button" className={tryOnOnly?styles.filterActive:styles.filterButton} aria-pressed={tryOnOnly}
         onClick={()=>setTryOnOnly(v=>!v)}>
         ◎ {tryOnOnly?"Showing Try On items":"Only Try On items"} <span>→</span>
@@ -141,7 +141,7 @@ export default function ShopClient(){
         <div className="sh-meta">
           <b className="sh-brand">{p.brand}</b>
           <a className="sh-product-name" href={primaryUrl} target="_blank" rel={primaryOffer.retailer==="amazon"?"nofollow sponsored noopener noreferrer":"noopener noreferrer"} onClick={()=>outbound(primaryOffer.retailer)}>{p.name}</a>
-          {makeupTryOnArea(p)&&<small className={"sh-shade-source "+(shadeEvidence(p)==="brand-digital"?"is-brand":shadeEvidence(p)==="brand-photo"?"is-photo":shadeEvidence(p)==="brand-described"?"is-described":"is-illustrative")}>{shadeEvidence(p)==="illustrative"?"Approximate color":shadeEvidenceLabel(p)}</small>}
+          {(p.subcategory==="nail"||makeupTryOnArea(p))&&<small className={"sh-shade-source "+(shadeEvidence(p)==="brand-digital"?"is-brand":shadeEvidence(p)==="brand-photo"?"is-photo":shadeEvidence(p)==="brand-described"?"is-described":"is-illustrative")}>{shadeEvidence(p)==="illustrative"?"Approximate color":shadeEvidenceLabel(p)}</small>}
           <div className="sh-card-mini-actions">{makeupTryOnArea(p)&&<button type="button" className={styles.tryOnButton} aria-label={`Try ${p.brand} ${p.name} with the virtual camera`} onClick={()=>setTryonProduct(p.id)}>◎ Try On</button>}{isColorHex(p.colorHex)&&<button type="button" onClick={()=>setDraping(p.id)}>Compare shade</button>}</div>
           <div className="sh-where-buy">
             <span className="sh-where-label">Where to buy</span>
