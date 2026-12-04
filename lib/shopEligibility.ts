@@ -52,3 +52,10 @@ export function shopPurchaseOffers(product:CatalogProduct):ProductOffer[]{
 }
 export function preferredShopOffer(product:CatalogProduct):ProductOffer|undefined{return shopPurchaseOffers(product)[0];}
 export function visibleShopProducts(products:CatalogProduct[]):CatalogProduct[]{return products.filter(p=>shopPurchaseOffers(p).length>0);}
+
+/** Wishlist buy destination: a verified Amazon offer when there is one, else the
+ * best reviewed retailer offer. Link, label, logged retailer and price all use it. */
+export function wishlistOffer(product:CatalogProduct):ProductOffer|undefined{return verifiedAmazonOffer(product)??preferredShopOffer(product);}
+
+/** Wishlist "Estimated total": sums the price of the same offer each card shows. */
+export function wishlistTotalCents(products:CatalogProduct[]):number{return products.reduce((sum,p)=>{const c=wishlistOffer(p)?.priceCents;return typeof c==="number"?sum+c:sum;},0);}
