@@ -11,7 +11,7 @@ import type {CatalogProduct,ProductOffer} from "@/lib/types";
  * Not a live price/stock guarantee. The rom&nd "Bare Grape" listing stays
  * excluded: its old ASIN resolved to a different shade.
  */
-type Row=readonly [id:string,brand:string,name:string,subcategory:"lip"|"blush",description:string,hex:string,asin:string];
+type Row=readonly [id:string,brand:string,name:string,subcategory:"lip"|"blush"|"nail",description:string,hex:string,asin:string];
 const ROWS:readonly Row[]=[
   ["nyx-soft-matte-zurich","NYX","Soft Matte Lip Cream · Zurich","lip","Soft Matte Lip Cream - Zurich. Displayed shade is approximate; color on skin varies.","#BE5C5B","B00IAJZZO4"],
   ["nyx-soft-matte-budapest","NYX","Soft Matte Lip Cream · Budapest","lip","Soft Matte Lip Cream - Budapest. Displayed shade is approximate; color on skin varies.","#9D4952","B019YUECNC"],
@@ -51,10 +51,56 @@ function amazonOffer(id:string,asin:string):ProductOffer{
   return {id:"of-"+id,retailer:"amazon",url:"https://www.amazon.com/dp/"+asin,currency:"USD",exactShade:true,affiliateReady:true};
 }
 
-export const verifiedSingleShadeProducts:CatalogProduct[]=ROWS.map(([id,brand,name,subcategory,description,colorHex,asin])=>({
-  id,brand,name,category:"makeup" as const,subcategory,description,colorHex,
-  tags:["illustrative-preview"],offers:[amazonOffer(id,asin)],
-}));
+function singleShadeProduct([id, brand, name, subcategory, description, colorHex, asin]: Row): CatalogProduct {
+  return { id, brand, name, category: "makeup", subcategory, description, colorHex,
+    tags: ["illustrative-preview"], offers: [amazonOffer(id, asin)] };
+}
+
+export const verifiedSingleShadeProducts = ROWS.map(singleShadeProduct);
+
+// Single-bottle Amazon US listings checked on 2026-12-04. Colors are illustrative.
+type NailRow = readonly [id: string, brand: string, name: string, hex: string, asin: string];
+const NAIL_ROWS: readonly NailRow[] = [
+  ["essie-bachelorette-bash", "essie", "Original Nail Polish · Bachelorette Bash", "#C22277", "B00GXVVNG0"],
+  ["essie-ballet-slippers", "essie", "Original Nail Polish · Ballet Slippers", "#F4DDE0", "B00GXVVBPS"],
+  ["essie-bikini-so-teeny", "essie", "Original Nail Polish · Bikini So Teeny", "#A5B3E7", "B00B9FSWNC"],
+  ["essie-butler-please", "essie", "Original Nail Polish · Butler Please", "#3759CE", "B00GJ782FI"],
+  ["essie-check-your-baggage", "essie", "Original Nail Polish · Check Your Baggage", "#F2C541", "B07Y8YF2MC"],
+  ["essie-chinchilly", "essie", "Original Nail Polish · Chinchilly", "#958C8E", "B00770OW6Y"],
+  ["essie-eternal-optimist", "essie", "Original Nail Polish · Eternal Optimist", "#C58E8C", "B00GJ7DWKI"],
+  ["essie-find-me-an-oasis", "essie", "Original Nail Polish · Find Me An Oasis", "#D4E3ED", "B00O4Q33AK"],
+  ["essie-go-ginza", "essie", "Original Nail Polish · Go Ginza", "#DECDE6", "B00K692TN6"],
+  ["essie-lilacism", "essie", "Original Nail Polish · Lilacism", "#C7BBD9", "B00770K6YG"],
+  ["essie-mint-candy-apple", "essie", "Original Nail Polish · Mint Candy Apple", "#AADCD0", "B00GJ8OX3C"],
+  ["opi-alpaca-my-bags", "OPI", "Nail Lacquer · Alpaca My Bags", "#7C9998", "B07D5NLD4V"],
+  ["opi-apricot-af", "OPI", "Nail Lacquer · Apricot AF", "#F98F57", "B0CS3RW7XF"],
+  ["opi-baby-tee-l", "OPI", "Nail Lacquer · Baby Tee-l", "#17585A", "B0FGGVR32B"],
+  ["opi-cajun-shrimp", "OPI", "Nail Lacquer · Cajun Shrimp", "#EB4B43", "B000NG80GM"],
+  ["opi-cargo-all-out", "OPI", "Nail Lacquer · Cargo All Out", "#6D705A", "B0FGGWHNST"],
+  ["opi-espresso-your-inner-self", "OPI", "Nail Lacquer · Espresso Your Inner Self", "#4E352F", "B098J3J26T"],
+  ["opi-machu-peach-u", "OPI", "Nail Lacquer · Machu Peach-u", "#E6B7A1", "B07D5N41PG"],
+  ["opi-my-italian-is-a-little-rusty", "OPI", "Nail Lacquer · My Italian is a Little Rusty", "#A74F2C", "B089R5XHYB"],
+  ["opi-my-solar-clock-is-ticking", "OPI", "Nail Lacquer · My Solar Clock is Ticking", "#B86550", "B07D5M65TL"],
+  ["opi-sunny-bunny", "OPI", "Nail Lacquer · Sunny Bunny", "#F3E5A9", "B0GGR98DNM"],
+  ["opi-suzi-the-first-lady-of-nails", "OPI", "Nail Lacquer · Suzi The First Lady of Nails", "#555538", "B00I6EVA2O"],
+  ["opi-yoga-ta-get-this-blue", "OPI", "Nail Lacquer · Yoga-ta Get This Blue!", "#25366B", "B00149MWYI"],
+  ["opi-you-dont-know-jacques", "OPI", "Nail Lacquer · You Don't Know Jacques!", "#65514A", "B001DYFFCU"],
+  ["sally-hansen-across-the-multiverse", "Sally Hansen", "Insta-Dri · Across the Multiverse", "#6E3719", "B0CLHJXCS5"],
+  ["sally-hansen-beet-ing-heart", "Sally Hansen", "Insta-Dri · Beet-ing Heart", "#EB5397", "B08148DKZ5"],
+  ["sally-hansen-catch-my-shift", "Sally Hansen", "Insta-Dri ColorShift · Catch My Shift", "#776B7B", "B0GMRYQG7B"],
+  ["sally-hansen-celes-teal", "Sally Hansen", "Insta-Dri · Celes-teal", "#00989F", "B08LDDQPZB"],
+  ["sally-hansen-cinna-snap", "Sally Hansen", "Insta-Dri · Cinna-Snap", "#64191B", "B079G2F915"],
+  ["sally-hansen-fast-mauver", "Sally Hansen", "Insta-Dri · Fast Mauver", "#AF788B", "B09LBJQS1F"],
+  ["sally-hansen-go-garnet", "Sally Hansen", "Insta-Dri · Go Garnet", "#561735", "B01LY3OEML"],
+  ["sally-hansen-jet-setter", "Sally Hansen", "Insta-Dri · Jet Setter", "#047797", "B08149B3QX"],
+  ["sally-hansen-mauve-it", "Sally Hansen", "Insta-Dri · Mauve It", "#BF7174", "B079FTG45H"],
+  ["sally-hansen-peachy-breeze", "Sally Hansen", "Insta-Dri · Peachy Breeze", "#EF435C", "B004UK5YB6"],
+  ["sally-hansen-turn-the-violet-up", "Sally Hansen", "Insta-Dri ColorShift · Turn the Violet Up", "#4F2C7F", "B0GMSBVHXB"],
+];
+
+export const verifiedNailShades = NAIL_ROWS.map(([id, brand, name, hex, asin]) =>
+  singleShadeProduct([id, brand, name, "nail", "Illustrative nail polish color. Coverage varies by coat count.", hex, asin])
+);
 
 /**
  * The old PRs listed these two shades as new products, but the catalog already

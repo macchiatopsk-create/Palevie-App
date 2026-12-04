@@ -7,7 +7,7 @@ import {RARE_BEAUTY_PIXEL_REFERENCES} from "./rareBeautyPixelReferences";
 import {MERIT_PHOTO_SWATCHES} from "./meritPhotoSwatches";
 import { researchedAmazonAsins } from "./researchedAmazonAsins";
 import {verifiedShadeColors} from "./verifiedShadeColors";
-import {verifiedSingleShadeProducts,verifiedAmazonOffersForExisting} from "./verifiedSingleShades";
+import {verifiedSingleShadeProducts,verifiedAmazonOffersForExisting,verifiedNailShades} from "./verifiedSingleShades";
 import { CatalogProduct, ProductOffer } from "@/lib/types";
 
 /**
@@ -400,6 +400,7 @@ export const catalogProducts: CatalogProduct[] = [
   }),
   ...additionalShopProducts.map(product=>({...product,offers:[...product.offers,...verifiedAmazonOffersForExisting(product.id)]})),
   ...verifiedSingleShadeProducts,
+  ...verifiedNailShades,
   ...megaCatalogProducts.map(product=>{
     if(product.id.startsWith("rare-lip-oil-")&&RARE_BEAUTY_PIXEL_REFERENCES[product.id])return withMeasuredRareSwatch(product);
     const described=BRAND_DESCRIBED_HUES[product.id];
