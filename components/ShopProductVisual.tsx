@@ -143,6 +143,17 @@ export default function ShopProductVisual({product:p}:{product:Item}){
       {logo(134,p.brand==="Maybelline"?8:brandSize,"#51404A")}
       <text x="110" y="145" textAnchor="middle" fontSize="6.5" fill="#795E6C">{lipPackLabel(p)}</text>
     </>;
+  } else if(p.subcategory==="nail"){
+    packshot=<>
+      <rect x="92" y="33" width="36" height="65" rx="6" fill={`url(#${id}-dark)`} stroke={stroke} strokeWidth="1.5"/>
+      <rect x="72" y="96" width="76" height="89" rx="17" fill={`url(#${id}-glass)`} stroke={stroke} strokeWidth="1.6"/>
+      <rect x="78" y="103" width="64" height="74" rx="13" fill={tone}/>
+      <path d="M84 111v42" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity=".4"/>
+      <rect x="81" y="126" width="58" height="30" rx="3" fill="#FFFAFA"/>
+      {p.brand==="Sally Hansen" ? <text x="110" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontSize="11" fontWeight="700" fill="#493640">
+        <tspan x="110" y="138">SALLY</tspan><tspan x="110" y="151">HANSEN</tspan>
+      </text> : logo(145,brandSize)}
+    </>;
   } else if(p.subcategory==="lip"){
     packshot=<>
       <rect x="83" y="104" width="54" height="80" rx="7" fill={`url(#${id}-dark)`} stroke="#564553" strokeWidth="2"/>

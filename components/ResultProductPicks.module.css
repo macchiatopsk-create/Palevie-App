@@ -2,7 +2,7 @@
 .wrap *{box-sizing:border-box;min-width:0}
 .heading{margin:0 0 12px}
 .kicker{font-size:10px;letter-spacing:.1em;font-weight:800;color:#795469}
-.heading h3{margin:5px 0 6px;font-size:25px;line-height:1.15;letter-spacing:-.025em;color:#452238}
+.heading :is(h2,h3){margin:5px 0 6px;font-size:25px;line-height:1.15;letter-spacing:-.025em;color:#452238}
 .heading p{font-size:13px;line-height:1.5;margin:0;color:#735c6a}
 .filters{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;margin-top:16px}
 .filterGroup{min-width:0;width:100%;padding:0;margin:0;border:0}
@@ -19,7 +19,8 @@
 .productTop{display:grid;grid-template-columns:48px minmax(0,1fr);gap:11px;align-items:center}
 .swatch{width:48px;height:56px;border-radius:12px;box-shadow:inset 0 0 0 1px #00000010}
 .brand{font-size:11px;font-weight:800;letter-spacing:.03em;color:#8a4567}
-.product h4{font-size:16px;line-height:1.35;letter-spacing:-.01em;margin:3px 0 0;color:#452238}
+.product :is(h3,h4){font-size:16px;line-height:1.35;letter-spacing:-.01em;margin:3px 0 0;color:#452238}
+.productTop + .buy{margin-top:12px}
 .facts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px}
 .facts span{border-radius:7px;background:#fbf0f5;padding:5px 8px;font-size:11px;font-weight:700;line-height:1.4}
 .description,.reason{font-size:13px;line-height:1.5;margin:7px 0;color:#685160}
@@ -44,5 +45,5 @@
 .empty button{min-height:44px;border:1px solid #c793ac;border-radius:10px;padding:10px;background:#fff0f5;color:#452238;cursor:pointer;font:inherit}
 .wrap a:focus-visible,.wrap button:focus-visible,.wrap summary:focus-visible{outline:3px solid #963c67;outline-offset:3px}
 @media(max-width:440px){.choices{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{gap:12px}.choice{font-size:13px;min-height:46px}}
-@media(max-width:360px){.product{padding:12px}.productTop{grid-template-columns:40px minmax(0,1fr);gap:9px}.swatch{width:40px;height:50px}.product h4{font-size:15px}.buy{font-size:13px}.choices{gap:7px}}
+@media(max-width:360px){.product{padding:12px}.productTop{grid-template-columns:40px minmax(0,1fr);gap:9px}.swatch{width:40px;height:50px}.product :is(h3,h4){font-size:15px}.buy{font-size:13px}.choices{gap:7px}}
 @media(prefers-reduced-motion:reduce){.wrap *{scroll-behavior:auto}}

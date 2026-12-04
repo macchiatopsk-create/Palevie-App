@@ -8,21 +8,20 @@ import { amazonAsin, verifiedAmazonOffer } from "@/lib/shopEligibility";
 import { resultProductPicks, normalizeShoppingPreferences, RESULT_SHOPPING_VERSION, SHOPPING_CATEGORIES, SHOPPING_FINISHES, type ShoppingPreferences } from "@/lib/resultShopping";
 import { observeViewExposure } from "@/lib/viewExposure";
 import { newLocalId, readStoredJson, safeStorage } from "@/lib/safeStorage";
-import { loadWishlist, productKey, toggleProduct, WISHLIST_EVENT, type SavedItem } from "@/lib/wishlist";
-import { pushWishlistItem, removeWishlistItem } from "@/lib/cloudWishlist";
+import { useProductWishlist } from "./useProductWishlist";
+import NailShadePicks from "./NailShadePicks";
+import { nailShadePicks } from "@/lib/nailPicks";
 import styles from "./ResultProductPicks.module.css";
 const PREF_KEY = "palevie-result-shopping-v1";
 export default function ResultProductPicks({mood}:{mood:ColorMoodId}) {
   const [visitor,setVisitor] = useState(""), [viewId,setViewId] = useState("");
   const [preferences,setPreferences] = useState<ShoppingPreferences>({category:"all",finish:"any"});
-  const [wishlist,setWishlist] = useState<SavedItem[]>([]);
+  const { isSaved, toggleProduct } = useProductWishlist();
+  const nailPicks = useMemo(() => nailShadePicks(COLOR_MOODS[mood].colors).slice(0, 4), [mood]);
   const root = useRef<HTMLElement>(null), seen = useRef(new Set<string>());
   useEffect(() => {
     setVisitor(getVisitorId()); setViewId(newLocalId());
     setPreferences(normalizeShoppingPreferences(readStoredJson(PREF_KEY)));
-    const sync = () => setWishlist(loadWishlist()); sync();
-    window.addEventListener(WISHLIST_EVENT,sync); window.addEventListener("storage",sync);
-    return () => { window.removeEventListener(WISHLIST_EVENT,sync); window.removeEventListener("storage",sync); };
   },[]);
   const picks = useMemo(()=>resultProductPicks(catalogProducts,mood,preferences),[mood,preferences]);
   const listId = `${RESULT_SHOPPING_VERSION}:${mood}:${preferences.category}:${preferences.finish}`;
@@ -45,12 +44,10 @@ export default function ResultProductPicks({mood}:{mood:ColorMoodId}) {
     track("result_shopping_preference_changed",{surface:"quick_result",result_version:RESULT_SHOPPING_VERSION,view_id:viewId,mood,...value});
   }
   function save(id:string) {
-    const {items,saved}=toggleProduct(id), key=productKey(id); setWishlist(items);
-    if (saved) { const item=items.find(x=>x.id===key); if(item) void pushWishlistItem(item).catch(()=>{}); }
-    else void removeWishlistItem(key).catch(()=>{});
+    const saved=toggleProduct(id);
     track(saved?"wishlist_added":"wishlist_removed",{surface:"quick_result",result_version:RESULT_SHOPPING_VERSION,view_id:viewId,list_id:listId,product:id});
   }
-  return <section ref={root} className={styles.wrap} aria-label="Compare makeup picks">
+  return <><section ref={root} className={styles.wrap} aria-label="Compare makeup picks">
     <div data-result-list className={styles.heading}>
       <span className={styles.kicker}>YOUR NEXT MAKEUP PICK</span>
       <h3>Compare, then choose.</h3>
@@ -84,7 +81,7 @@ export default function ResultProductPicks({mood}:{mood:ColorMoodId}) {
       <div className={styles.products}>{picks.map(({product,details,referenceHex},index)=>{
         const offer=verifiedAmazonOffer(product)!;
         const params=new URLSearchParams({utm_source:"quick_result",utm_medium:"affiliate",utm_campaign:RESULT_SHOPPING_VERSION}); if(visitor) params.set("v",visitor);
-        const saved=wishlist.some(x=>x.id===productKey(product.id));
+        const saved=isSaved(product.id);
         const context={surface:"quick_result",result_version:RESULT_SHOPPING_VERSION,view_id:viewId,list_id:listId,mood,...preferences,product:product.id,offer_id:offer.id,asin:amazonAsin(offer),rank:index+1,retailer:"amazon"};
         return <article key={product.id} className={styles.product} data-result-product={product.id}>
           <div className={styles.productTop}>
@@ -115,5 +112,7 @@ export default function ResultProductPicks({mood}:{mood:ColorMoodId}) {
       <Link href="/shop" onClick={()=>track("discovery_shop_clicked",{surface:"quick_result",result_version:RESULT_SHOPPING_VERSION,view_id:viewId,mood})}>Browse the full Shop →</Link>
       <Link href="/wishlist">View saved picks →</Link>
     </div>
-  </section>;
+  </section>
+    <NailShadePicks products={nailPicks} paletteLabel={COLOR_MOODS[mood].label} />
+  </>;
 }

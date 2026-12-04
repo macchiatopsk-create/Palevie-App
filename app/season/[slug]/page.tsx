@@ -89,13 +89,16 @@ export default async function SeasonPage({ params }: { params: Promise<{ slug: s
       <div className="h2-cardhead"><b>Questions about {tone.name}</b></div>
       {faq.map(f => <div key={f.q} className="sea-faq-row"><b>{f.q}</b><p>{f.a}</p></div>)}
     </section>
-    {launchGuides.length > 0 && <section className="h2-card">
-      <div className="h2-cardhead"><b>{tone.name} makeup guides</b></div>
-      <div className="sea-links">{launchGuides.map(item => {
-        const guide = categoryGuide(item.slug, item.category);
-        return <Link key={item.category} href={`/season/${slug}/${item.category}`}>{guide.label}</Link>;
-      })}</div>
-    </section>}
+    <section className="h2-card">
+      <div className="h2-cardhead"><b>{tone.name} beauty guides</b></div>
+      <div className="sea-links">
+        {launchGuides.map(item => {
+          const guide = categoryGuide(item.slug, item.category);
+          return <Link key={item.category} href={`/season/${slug}/${item.category}`}>{guide.label}</Link>;
+        })}
+        <Link href={`/season/${slug}/nails`}>Nails</Link>
+      </div>
+    </section>
     <section className="h2-card">
       <div className="h2-cardhead"><b>Other {tone.season} tones</b></div>
       <div className="sea-links">{siblings.map(s => <Link key={s.slug} href={`/season/${s.slug}`}>{s.name}</Link>)}</div>

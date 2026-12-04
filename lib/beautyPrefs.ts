@@ -36,10 +36,12 @@ export const MAKEUP_STYLES: { id: MakeupStyle; name: string; blurb: string; emoj
   { id: "bold", name: "Bold", blurb: "Statement lip, strong color.", emoji: "💋" },
 ];
 
-/** Real brands available in the catalog right now (excludes the house edit). */
+/** Brands with face makeup in the catalog (excludes the house edit). */
 export function availableBrands(): string[] {
   const set = new Set<string>();
-  for (const p of catalogProducts) if (p.category === "makeup" && p.brand !== "Palevie Edit") set.add(p.brand);
+  for (const p of catalogProducts) {
+    if (p.category === "makeup" && p.subcategory !== "nail" && p.brand !== "Palevie Edit") set.add(p.brand);
+  }
   return [...set].sort();
 }
 
