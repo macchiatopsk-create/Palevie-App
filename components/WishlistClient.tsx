@@ -5,7 +5,8 @@ import { loadWishlist, removeSaved, SavedItem, WISHLIST_EVENT } from "@/lib/wish
 import { removeWishlistItem, syncWishlist } from "@/lib/cloudWishlist";
 import { STYLES, loadStyleDetail } from "@/lib/style";
 import { catalogProducts } from "@/data/products";
-import { wishlistOffer } from "@/lib/shopEligibility";
+import { wishlistOffer, wishlistTotalCents } from "@/lib/shopEligibility";
+import { offerMedium, outboundClickEvents } from "@/lib/offerLinks";
 import { loadProfile } from "@/lib/profile";
 import { retailers, CLOTHING_RETAILERS } from "@/lib/retailers";
 import { track, getVisitorId } from "@/lib/analytics";
@@ -108,9 +109,9 @@ export default function WishlistClient() {
                   {wishlistOffer(p) && (() => {
                     const offer = wishlistOffer(p)!;
                     const r = offer.retailer;
-                    const rq = new URLSearchParams({ v: getVisitorId(), tone: tone?.id ?? "", utm_source: "wishlist", utm_medium: "affiliate" });
-                    return <a href={`/go/${offer.id}?${rq.toString()}`} target="_blank" rel="nofollow sponsored noopener noreferrer"
-                      onClick={() => track("affiliate_outbound_click", { retailer: r, product: p.id, surface: "wishlist_page" })}>{r === "amazon" ? "Shop on " : "Shop at "}{retailers[r].name}</a>;
+                    const rq = new URLSearchParams({ v: getVisitorId(), tone: tone?.id ?? "", utm_source: "wishlist", utm_medium: offerMedium(r) });
+                    return <a href={`/go/${offer.id}?${rq.toString()}`} target="_blank" rel={r === "amazon" ? "nofollow sponsored noopener noreferrer" : "noopener noreferrer"}
+                      onClick={() => outboundClickEvents(r).forEach(ev => track(ev, { retailer: r, product: p.id, surface: "wishlist_page" }))}>{r === "amazon" ? "Shop on " : "Shop at "}{retailers[r].name}</a>;
                   })()}
                 </div>
               </div>
@@ -121,12 +122,11 @@ export default function WishlistClient() {
       </div>
 
       {(() => {
-        const cents = shownItems.reduce((sum, it) => {
-          if (it.kind !== "product") return sum;
+        const cents = wishlistTotalCents(shownItems.flatMap(it => {
+          if (it.kind !== "product") return [];
           const p = catalogProducts.find(c => c.id === it.productId);
-          const c = p?.offers?.[0]?.priceCents;
-          return typeof c === "number" ? sum + c : sum;
-        }, 0);
+          return p ? [p] : [];
+        }));
         if (!cents) return null;
         return <div className="h2-card wl-total"><span>Estimated total</span><b>${(cents / 100).toFixed(2)}</b></div>;
       })()}

@@ -121,12 +121,32 @@ for(const tid of ["spring-light","winter-cool"])for(const brands of [undefined,[
   const tone=pal.getToneProfile(tid),all=homeLib.homeMatchPicks(catalog,tone,brands,10000);
   assert(all.length>6);
   assert(!all.some(x=>shade.isClearGloss(x.p)),"Home must not score clear glosses: "+tid);
+  assert(all.every(x=>rt.load("lib/colorDiscovery.ts").hasDocumentedSwatch(x.p)),"Every home pick must have a documented swatch: "+tid);
   const seen=new Set();
   for(const x of homeLib.homeMatchPicks(catalog,tone,brands,6))for(const o of x.p.offers){const a=elig.amazonAsin(o);if(!a)continue;assert(!seen.has(a),"Duplicate ASIN in home picks: "+a+" "+tid);seen.add(a);}
   assert.equal(homeLib.homeMatchPicks(catalog,tone,brands,6).length,6,"Still fills six picks after dedupe");
 }
 const dupTone=pal.getToneProfile("winter-cool");
 assert(homeLib.homeMatchPicks(catalog,dupTone,undefined,10000).filter(x=>x.p.id==="elf-lipoil-rose"||x.p.id==="elf-oil-03").length<=1,"Rose Envy must appear once");
+for(const n of [0,-1,0.5,NaN])assert.equal(homeLib.homeMatchPicks(catalog,dupTone,undefined,n).length,0,"count "+n+" returns no picks");
+assert.equal(homeLib.homeMatchPicks(catalog,dupTone,undefined,2.9).length,2,"Fractional count floors");
+assert.equal(homeLib.homeMatchPicks(catalog,dupTone,undefined,1).length,1);
+/* Wishlist outbound attribution: every click is a retailer click; only Amazon is affiliate. */
+const links=rt.load("lib/offerLinks.ts");
+assert.equal(links.offerMedium("amazon"),"affiliate");
+for(const r of ["official","target"])assert.equal(links.offerMedium(r),"referral");
+assert.equal(links.outboundClickEvents("amazon").join(),["retailer_outbound_click","affiliate_outbound_click"].join());
+for(const r of ["official","target"])assert.equal(links.outboundClickEvents(r).join(),["retailer_outbound_click"].join());
+const wl2=source("components/WishlistClient.tsx"),shop=source("components/ShopClient.tsx");
+assert(/utm_medium: offerMedium\(r\)/.test(wl2)&&/outboundClickEvents\(r\)/.test(wl2)&&!/"affiliate_outbound_click", \{ retailer: r, product/.test(wl2)&&!/utm_medium: "affiliate"/.test(wl2),"Wishlist product link must use offerMedium/outboundClickEvents");
+assert(/outboundClickEvents\(retailer\)/.test(shop)&&/offerMedium\(o\.retailer\)/.test(shop),"Shop uses the shared attribution helpers");
+const rarePinch=byId.get("rare-pinch-03");
+assert(rarePinch&&elig.wishlistOffer(rarePinch)&&elig.wishlistOffer(rarePinch).retailer==="official","Precondition: rare-pinch-03 resolves to official store");
+assert.equal(links.offerMedium(elig.wishlistOffer(rarePinch).retailer),"referral");
+/* Estimated total uses the card's offer, not offers[0]. */
+const OFFx=Object.assign({},OFF,{priceCents:1100,priceLabel:"$11"}),AMZx=Object.assign({},AMZ,{priceCents:800,priceLabel:"$8"});
+for(const offers of [[OFFx,AMZx],[AMZx,OFFx]]){const tp=synth(offers);assert.equal(elig.wishlistOffer(tp).priceCents,800);assert.equal(elig.wishlistTotalCents([tp]),800,"Total must equal the displayed offer price");}
+assert(/wishlistTotalCents\(/.test(wl2)&&!/offers\?\.\[0\]/.test(wl2),"Wishlist total must use the card offer");
 const home=source("components/HomeClient.tsx");
 assert(/homeMatchPicks\(catalogProducts, tone, makeupPrefs\?\.brands\)/.test(home),"Home must rank through homeMatchPicks");
 const disc=rt.load("lib/colorDiscovery.ts");

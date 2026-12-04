@@ -15,13 +15,15 @@ export function homeMatchPicks(products: CatalogProduct[], tone: ToneProfile, br
       return { p, match };
     })
     .sort((a, b) => b.match - a.match);
+  const limit = Math.floor(count);
   const seen = new Set<string>(), out: { p: CatalogProduct; match: number }[] = [];
+  if (!(limit > 0)) return out;
   for (const item of ranked) {
     const asins = item.p.offers.map(amazonAsin).filter((a): a is string => !!a);
     if (asins.some(a => seen.has(a))) continue;
     asins.forEach(a => seen.add(a));
     out.push(item);
-    if (out.length === count) break;
+    if (out.length >= limit) break;
   }
   return out;
 }

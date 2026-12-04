@@ -23,6 +23,7 @@ import {makeupTryOnArea} from "@/lib/tryOnEligibility";
 import {isClearGloss,shadeEvidence,shadeEvidenceLabel} from "@/lib/shadeEvidence";
 import ShopProductVisual from "./ShopProductVisual";
 import styles from "./ShopClient.module.css";
+import { offerMedium, outboundClickEvents } from "@/lib/offerLinks";
 type Tab="all"|"lip"|"gloss"|"eyeshadow"|"blush"|"highlighter"|"cushion"|"skincare"|"clothes";
 function read<T>(fn:()=>T,fallback:T):T{try{return fn();}catch{return fallback;}}
 function offerPriceLabel(offer:ProductOffer):string|null{
@@ -115,10 +116,10 @@ export default function ShopClient(){
     {tab==="clothes"?(!profile||!rawProfile?<div className="beauty-card" style={{textAlign:"center",marginTop:14}}><div className="eyebrow">Clothes</div><h2>Choose a reference palette.</h2><p className="lede-small">Clothing ideas use a palette you choose, not a season diagnosed by the quick quiz.</p><Link className="button rose" href="/analyze">Choose a reference palette</Link></div>:styleIds.length===0?<div className="beauty-card" style={{textAlign:"center",marginTop:14}}><h2>Tell us your style.</h2><p className="lede-small">Pick the aesthetics you want to explore.</p><Link className="button rose" href="/quiz?tab=style">Pick my styles</Link></div>:<div className="clothes-wrap">{styleIds.map(sid=><section key={sid} className="clothes-sec"><div className="eyebrow">{STYLES.find(x=>x.id===sid)?.name} · {profile.name} reference palette</div><div className="sp-grid">{read(()=>stylePieces(rawProfile.primaryType,sid,garmentCats.length?garmentCats:undefined,styleDetail,fitPref),[]).map(piece=>{const saved=wl.some(w=>w.id===pieceId(sid,piece.query));return <button type="button" key={piece.query} className={`sp-tile${saved?" on":""}`} onClick={()=>{const r=toggleSaved(piece,sid,rawProfile.primaryType);setWl(r.items);track(r.saved?"wishlist_added":"wishlist_removed",{label:piece.label,style:sid,surface:"shop_clothes"});}}><span className="sp-swatch" style={{background:piece.hex}}><i>{piece.icon}</i></span><b>{piece.label}</b><span className="sp-heart">{saved?"♥":"♡"}</span></button>;})}</div></section>)}<p className="wg-disc">Save ideas to <Link href="/wishlist">My list</Link> to browse their searches later.</p></div>):<div className={`shop-grid shop-grid-compact ${cols===3?"c3":cols===1?"c1":""}`}>{shown.slice(0,visibleLimit).map(p=>{
       const purchaseOffers=shopPurchaseOffers(p),primaryOffer=purchaseOffers[0];
       if(!primaryOffer)return null;
-      const offerHref=(o:ProductOffer)=>href(o.id,"shop_"+o.retailer,o.retailer==="amazon"?"affiliate":"referral");
+      const offerHref=(o:ProductOffer)=>href(o.id,"shop_"+o.retailer,offerMedium(o.retailer));
       const primaryUrl=offerHref(primaryOffer);
       const saved=wl.some(w=>w.id===productKey(p.id));
-      const outbound=(retailer:string)=>{track("retailer_outbound_click",{retailer,product:p.id,surface:"shop_compare"});if(retailer==="amazon")track("affiliate_outbound_click",{retailer:"amazon",product:p.id,surface:"shop_compare"});};
+      const outbound=(retailer:string)=>outboundClickEvents(retailer).forEach(ev=>track(ev,{retailer,product:p.id,surface:"shop_compare"}));
       return <article className="shop-card" key={p.id}>
         <div className="shop-art shop-square">
           <a className="sh-card-image-link" href={primaryUrl} target="_blank" rel={primaryOffer.retailer==="amazon"?"nofollow sponsored noopener noreferrer":"noopener noreferrer"} onClick={()=>outbound(primaryOffer.retailer)} aria-label={`View ${p.brand} ${p.name} at ${primaryOffer.retailer==="official"?p.brand+" official store":primaryOffer.retailer==="target"?"Target":"Amazon"}`}>
