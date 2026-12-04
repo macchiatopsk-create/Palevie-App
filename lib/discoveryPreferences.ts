@@ -22,3 +22,12 @@ export function preferredDiscoveryColors(preferences:DiscoveryPreferences):strin
   if(preferences.feedback==="no"||!preferences.mood)return [];
   return [...COLOR_MOODS[preferences.mood].colors];
 }
+export type FashionPalette={colors:string[];label:string;toneId:string;source:"palette"|"drape"|"mood"};
+/** Colors, label and saved-item tone for Shop fashion, all from ONE source. A palette handed over by a result card wins and is never stored as a preference. */
+export function fashionPalette(preferences:DiscoveryPreferences,paletteMood?:ColorMoodId|null):FashionPalette|null{
+  if(paletteMood)return {colors:[...COLOR_MOODS[paletteMood].colors],label:COLOR_MOODS[paletteMood].label,toneId:`mood:${paletteMood}`,source:"palette"};
+  const colors=preferredDiscoveryColors(preferences);
+  if(!colors.length)return null;
+  if(preferences.source==="drape")return {colors,label:"Your draping picks",toneId:"drape",source:"drape"};
+  return {colors,label:preferences.mood?COLOR_MOODS[preferences.mood].label:"Your chosen colors",toneId:preferences.mood?`mood:${preferences.mood}`:"mood",source:"mood"};
+}

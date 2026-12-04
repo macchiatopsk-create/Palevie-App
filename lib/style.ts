@@ -135,6 +135,8 @@ export type StylePiece = {
   icon: string;
   why: string;
   cat: GarmentCat;
+  /** Set when the exact swatch must distinguish otherwise identical searches. */
+  colorKey?: string;
 };
 
 /** Compose concrete pieces per style, rotating the season's colors across garments. */
@@ -167,18 +169,46 @@ export function stylePieces(toneId: string, style: StyleId, cats?: GarmentCat[],
   });
 }
 
-/** Casual starter pieces tinted with a chosen color mood's swatches (no season is inferred). */
-export function moodStarterPieces(colors: string[], moodLabel: string): StylePiece[] {
+/** Plain-language color word for a hex swatch, so saved ideas and searches carry the actual color. */
+export function colorWord(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return "color";
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60;
+  if (l < 0.1) return "black";
+  if (s < 0.1) return l > 0.92 ? "white" : l > 0.7 ? "light gray" : l > 0.35 ? "gray" : "charcoal";
+  const soft = s < 0.4, light = l > 0.75, dark = l < 0.3;
+  let base: string;
+  if (h < 15 || h >= 345) base = soft ? "dusty rose" : dark ? "burgundy" : "red";
+  else if (h < 40) base = l < 0.5 ? "brown" : soft ? "tan" : "orange";
+  else if (h < 65) base = l < 0.5 ? "mustard" : "yellow";
+  else if (h < 165) base = l < 0.5 ? "olive green" : "green";
+  else if (h < 200) base = "teal";
+  else if (h < 255) base = "blue";
+  else if (h < 290) base = soft ? "mauve" : "purple";
+  else base = soft ? "dusty pink" : dark ? "plum" : light ? "pink" : "magenta";
+  return light && !/pink|rose|tan/.test(base) ? `light ${base}` : base;
+}
+
+/** Casual starter pieces in the given swatches. The color word (not a quiz mood name) drives label, search and identity. */
+export function moodStarterPieces(colors: string[]): StylePiece[] {
   const pool = GARMENTS.casual;
-  const word = moodLabel.split(/[\s&]+/)[0].toLowerCase();
-  return colors.length ? pool.map((g, i) => ({
-    label: `${cap(g.name)} in ${moodLabel}`,
-    query: `${word} tones ${g.name} women`,
-    hex: colors[i % colors.length],
-    icon: g.icon,
-    why: g.why,
-    cat: g.cat,
-  })) : [];
+  return colors.length ? pool.map((g, i) => {
+    const hex = colors[i % colors.length], word = colorWord(hex);
+    return {
+      label: `${cap(word)} ${g.name}`,
+      query: `${word} ${g.name} women`,
+      hex,
+      icon: g.icon,
+      why: g.why,
+      cat: g.cat,
+      colorKey: hex.toLowerCase(),
+    };
+  }) : [];
 }
 
 function cap(s: string) { return s.charAt(0).toUpperCase() + s.slice(1); }

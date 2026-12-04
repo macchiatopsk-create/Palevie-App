@@ -22,8 +22,8 @@ const done = quick.indexOf("if(quiz.completed)return");
 const cardsAt = quick.indexOf("<ResultShopPaths");
 const picksAt = quick.indexOf("<ResultProductPicks");
 assert.ok(done > 0 && cardsAt > done && picksAt > cardsAt, "Quick result must render the shop path cards before product picks");
-for (const [category, routePath, label] of [["fashion", "/shop?tab=clothes", "Shop Fashion"], ["beauty", "/shop?tab=beauty", "Shop Beauty"]]) {
-  assert.ok(paths.includes(`href="${routePath}" className="rs-shop-path`), `Result needs a ${category} card`);
+for (const [category, routePath, label] of [["fashion", "/shop?tab=clothes&palette=${mood}", "Shop Fashion"], ["beauty", "/shop?tab=beauty", "Shop Beauty"]]) {
+  assert.ok(paths.includes(`href={`+"`"+routePath+"`"+`} className="rs-shop-path`) || paths.includes(`href="${routePath}" className="rs-shop-path`), `Result needs a ${category} card`);
   assert.ok(paths.includes(`<strong>${label}</strong>`), `${label} label`);
   assert.ok(paths.includes(`category:"${category}",surface:"quiz_result"`), `Track ${category} card selection`);
 }
@@ -45,7 +45,7 @@ assert.ok(/Amazon Associate|sponsored/.test(shop + read("components/ResultProduc
 assert.ok(shop.includes('const TAB_PARAMS=["all",'), "explicit ?tab=all must beat the saved interest");
 assert.ok(/const product=catalogProducts\.find\(p=>p\.id===id\);track\(saved\?"wishlist_added":"wishlist_removed",\{label:name,category:product\?/.test(shop), "wishlist events use the product category");
 assert.ok(shop.includes('category:drapeProduct.category==="makeup"?"beauty":drapeProduct.category,surface:"shade_drape"});if'), "shade compare retailer click carries category");
-assert.ok(shop.includes("data-mood-fashion") && shop.includes("moodStarterPieces(referenceColors"), "Fashion falls back to the quiz-chosen palette without a season profile");
+assert.ok(shop.includes("data-mood-fashion") && shop.includes("moodStarterPieces(fashion.colors"), "Fashion falls back to the quiz-chosen palette without a season profile");
 assert.ok(style.includes("export function moodStarterPieces"), "mood starter helper");
 assert.ok(!/moodStarterPieces[^\n]{0,200}primaryType/.test(shop), "Mood must not be converted to a season");
 
@@ -68,6 +68,81 @@ const post = (name, props) => moduleStub.exports.POST(new Request("https://test.
   method: "POST", headers: { "content-type": "application/json", "x-palevie-visitor": "shop-route-test", "user-agent": "Mozilla/5.0" },
   body: JSON.stringify({ name, props }),
 }));
+// ---- Behavioral checks for the second review round ----
+const {harness} = require("./component-test-harness.cjs");
+function loadLib(files) {
+  const store = new Map(), cache = new Map();
+  const win = { localStorage: { getItem: k => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) }, dispatchEvent() {} };
+  const ctx = vm.createContext({ window: win, Event: class {}, console, JSON, Set, Map, Array, Object, Date, Number, String, Math });
+  function load(rel) {
+    const abs = path.resolve(root, rel);
+    if (cache.has(abs)) return cache.get(abs).exports;
+    const mod = { exports: {} }; cache.set(abs, mod);
+    const code = ts.transpileModule(fs.readFileSync(abs, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true } }).outputText;
+    const req = spec => { const b = spec.startsWith("@/") ? path.join(root, spec.slice(2)) : path.resolve(path.dirname(abs), spec); for (const x of ["", ".ts"]) if (fs.existsSync(b + x) && fs.statSync(b + x).isFile()) return load(b + x); throw Error("Unmocked " + spec); };
+    vm.runInContext("(function(require,module,exports){" + code + "\n})", ctx)(req, mod, mod.exports);
+    return mod.exports;
+  }
+  return files.map(load);
+}
+{
+  // 1 + 5: result cards hand over the palette they showed and also log the existing Shop entry metric.
+  for (const mood of ["soft", "bright"]) {
+    const h = harness("components/ResultShopPaths.tsx", { mood });
+    const fashionLink = h.find("a", "Shop Fashion"), beautyLink = h.find("a", "Shop Beauty");
+    assert.equal(fashionLink.props.href, `/shop?tab=clothes&palette=${mood}`, "fashion card must pass the displayed palette");
+    fashionLink.props.onClick(); beautyLink.props.onClick();
+    const clicks = h.events.filter(e => e.name === "discovery_shop_clicked");
+    assert.equal(clicks.length, 2, "both cards must log discovery_shop_clicked");
+    assert.deepEqual(clicks.map(c => c.properties.category), ["fashion", "beauty"]);
+    for (const c of clicks) { assert.equal(c.properties.surface, "quick_result"); assert.equal(c.properties.mood, mood); }
+    assert.equal(h.events.filter(e => e.name === "shop_category_selected").length, 2, "existing category event stays");
+  }
+  console.log("PASS result cards pass palette and log discovery_shop_clicked");
+
+  const [disc, style, wishlist] = loadLib(["lib/discoveryPreferences.ts", "lib/style.ts", "lib/wishlist.ts"]);
+  // 1: card palette wins over a missing mood and is not an implicit preference.
+  const none = disc.normalizeDiscovery(null);
+  assert.equal(disc.fashionPalette(none, null), null, "no preference, no card palette: picker");
+  const fromCard = disc.fashionPalette(none, "soft");
+  assert.equal(fromCard.label, "Soft & everyday"); assert.equal(fromCard.source, "palette");
+  const season = disc.normalizeDiscovery({ mood: "warm", feedback: null, source: "mood" });
+  assert.equal(disc.fashionPalette(season, "bright").label, "Bright & playful", "card palette beats stored mood");
+  assert.equal(disc.normalizeDiscovery(null).mood, null, "helper never writes preferences");
+  console.log("PASS shop shows the palette the card showed");
+
+  // 4: drape colors are labelled as drape picks, never with a rejected mood.
+  const drape = disc.normalizeDiscovery({ mood: "deep", feedback: "no", likedColors: ["#FFFFFF"], source: "drape" });
+  const dp = disc.fashionPalette(drape, null);
+  assert.equal(dp.source, "drape"); assert.equal(dp.label, "Your draping picks"); assert.equal(dp.toneId, "drape");
+  assert.deepEqual(Array.from(dp.colors), ["#FFFFFF"]);
+  for (const piece of style.moodStarterPieces(dp.colors)) assert.ok(!/deep|dramatic/i.test(piece.query + piece.label), "drape pieces must not carry the rejected mood");
+  assert.ok(/white/.test(style.moodStarterPieces(dp.colors)[0].query), "query names the actual color");
+  console.log("PASS drape colors are not labelled with the old mood");
+
+  // 2: two colors of the same garment are different wishlist items.
+  const coral = style.moodStarterPieces(["#F28C6F"])[0], rose = style.moodStarterPieces(["#C9A0AC"])[0];
+  assert.notEqual(coral.query, rose.query); assert.notEqual(coral.label, rose.label);
+  const ids = [coral, rose].map(p => wishlist.pieceId("casual", p.query, p.colorKey));
+  assert.notEqual(ids[0], ids[1]);
+  assert.ok(wishlist.toggleSaved(coral, "casual", "mood:warm").saved);
+  const second = wishlist.toggleSaved(rose, "casual", "mood:soft");
+  assert.ok(second.saved, "rose must save, not look already saved"); assert.equal(second.items.length, 2);
+  assert.equal(wishlist.toggleSaved(rose, "casual", "mood:soft").items.length, 1, "removing rose keeps coral");
+  assert.equal(wishlist.loadWishlist()[0].label, coral.label);
+  // Season pieces keep their existing ids (no duplicate migration).
+  assert.equal(wishlist.pieceId("casual", "coral blouse women"), "casual:coral blouse women");
+  console.log("PASS colors are separate wishlist items");
+
+  // 3: remote wishlist mirrors local fashion toggles, like product hearts.
+  const body = shop.slice(shop.indexOf("function toggleFashion"), shop.indexOf("\n", shop.indexOf("function toggleFashion")));
+  assert.ok(body.includes("pushWishlistItem(item)") && body.includes("removeWishlistItem(id)"), "fashion toggle must push/remove the remote wishlist item");
+  assert.ok(!/toggleSaved\(/.test(shop.replace(body, "")), "all fashion tiles must go through toggleFashion");
+  assert.ok(shop.includes('isColorMood(pal))setPaletteMood(pal)') && shop.includes("fashionPalette(preferences,paletteMood)"), "Shop reads the palette param without saving it");
+  assert.ok(!/saveDiscoveryPreferences/.test(shop), "palette param must not be stored as a preference");
+  console.log("PASS remote wishlist mirrors fashion toggles");
+}
+
 (async () => {
   delete process.env.VERCEL_ENV;
   for (const category of ["fashion", "beauty"]) {
