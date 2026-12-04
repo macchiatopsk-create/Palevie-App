@@ -92,15 +92,43 @@ for(const id of ["nyx-soft-milan","nyx-soft-copenhagen"]){
 assert(!catalog.some(p=>["nyx-soft-matte-milan","nyx-soft-matte-copenhagen"].includes(p.id)),"No duplicate Milan/Copenhagen records");
 /* PR #103 recheck: wishlist destination, home match scoring, packshot label. */
 const {source}=require("./free-service-test-runtime.cjs");
-for(const id of ["nyx-soft-milan","nyx-soft-copenhagen"]){
-  const p=byId.get(id),v=elig.verifiedAmazonOffer(p);
-  assert(v&&v.retailer==="amazon"&&v.id!==p.offers[0].id,"Precondition: Amazon offer is not offers[0] for "+id);
-}
+/* Wishlist destination: synthetic offers, independent of real catalog array order. */
+const mk=(o)=>({id:o.id,productId:"t",retailer:o.retailer,url:o.url,affiliateReady:o.retailer==="amazon"?true:undefined,reviewedDirect:o.retailer==="official"?true:undefined});
+const AMZ=mk({id:"t-amz",retailer:"amazon",url:"https://www.amazon.com/dp/B000000001"});
+const OFF=mk({id:"t-off",retailer:"official",url:"https://www.nyxcosmetics.com/lip/soft-matte/prague.html"});
+const synth=offers=>({id:"t",offers});
+assert.equal(elig.wishlistOffer(synth([OFF,AMZ])).id,"t-amz","Amazon preferred when official is listed first");
+assert.equal(elig.wishlistOffer(synth([AMZ,OFF])).id,"t-amz","Amazon preferred when Amazon is listed first");
+assert.equal(elig.wishlistOffer(synth([OFF])).id,"t-off","Falls back to reviewed official offer when no verified Amazon offer");
+assert.equal(elig.wishlistOffer(synth([OFF])).retailer,"official");
+assert.equal(elig.wishlistOffer(synth([])),undefined);
+/* Real catalog: product <-> ASIN only. Products with only a reviewed official offer keep a buy path (NYX Prague). */
+for(const id of ["nyx-soft-milan","nyx-soft-copenhagen"])assert.equal(elig.wishlistOffer(byId.get(id)).retailer,"amazon","Verified Amazon offer wins for "+id);
+const noAmz=catalog.filter(p=>!elig.verifiedAmazonOffer(p)&&elig.preferredShopOffer(p));
+assert(noAmz.length>0,"Precondition: catalog has products buyable without Amazon");
+for(const p of noAmz){const o=elig.wishlistOffer(p);assert(o&&o.id===elig.preferredShopOffer(p).id,"Wishlist must keep a buy path: "+p.id);}
+const prague=catalog.find(p=>/Soft Matte Lip Cream · Prague/.test(p.name));
+assert(prague&&elig.wishlistOffer(prague)&&elig.wishlistOffer(prague).retailer==="official","NYX Prague keeps its reviewed official link");
 const wl=source("components/WishlistClient.tsx");
 assert(!/p\.offers\[0\]/.test(wl),"Wishlist must not pick its destination by array position");
-assert(/verifiedAmazonOffer\(p\)/.test(wl)&&/\/go\/\$\{offer\.id\}/.test(wl)&&/retailer:\s*r\b/.test(wl)&&/const r = offer\.retailer/.test(wl),"Wishlist link and logged retailer must come from the same verified offer");
+assert(/wishlistOffer\(p\)/.test(wl)&&!/verifiedAmazonOffer/.test(wl)&&/\/go\/\$\{offer\.id\}/.test(wl)&&/const r = offer\.retailer/.test(wl)&&/retailer:\s*r\b/.test(wl),"Wishlist link, label and logged retailer must come from the same chosen offer");
+assert(/retailers\[r\]\.name/.test(wl)&&!/Shop on Amazon/.test(wl)&&/r === "amazon" \? "Shop on " : "Shop at "/.test(wl),"Button label must name the real retailer");
+/* Home picks: no clear glosses, one card per ASIN. */
+const homeLib=rt.load("lib/homePicks.ts"),pal=rt.load("lib/palettes.ts"),shade=rt.load("lib/shadeEvidence.ts");
+const clear=catalog.find(p=>p.id&&/Glow Reviver Lip Oil · Crystal Clear/.test(p.name));
+assert(clear&&shade.isClearGloss(clear),"Precondition: Crystal Clear is a clear gloss");
+for(const tid of ["spring-light","winter-cool"])for(const brands of [undefined,["e.l.f."]]){
+  const tone=pal.getToneProfile(tid),all=homeLib.homeMatchPicks(catalog,tone,brands,10000);
+  assert(all.length>6);
+  assert(!all.some(x=>shade.isClearGloss(x.p)),"Home must not score clear glosses: "+tid);
+  const seen=new Set();
+  for(const x of homeLib.homeMatchPicks(catalog,tone,brands,6))for(const o of x.p.offers){const a=elig.amazonAsin(o);if(!a)continue;assert(!seen.has(a),"Duplicate ASIN in home picks: "+a+" "+tid);seen.add(a);}
+  assert.equal(homeLib.homeMatchPicks(catalog,tone,brands,6).length,6,"Still fills six picks after dedupe");
+}
+const dupTone=pal.getToneProfile("winter-cool");
+assert(homeLib.homeMatchPicks(catalog,dupTone,undefined,10000).filter(x=>x.p.id==="elf-lipoil-rose"||x.p.id==="elf-oil-03").length<=1,"Rose Envy must appear once");
 const home=source("components/HomeClient.tsx");
-assert(/\.filter\(p => p\.category === "makeup" && p\.colorHex && hasDocumentedSwatch\(p\)\)/.test(home),"Home match scoring must exclude non-documented (illustrative) colors");
+assert(/homeMatchPicks\(catalogProducts, tone, makeupPrefs\?\.brands\)/.test(home),"Home must rank through homeMatchPicks");
 const disc=rt.load("lib/colorDiscovery.ts");
 for(const p of mod.verifiedSingleShadeProducts)assert.equal(disc.hasDocumentedSwatch(p),false,"Illustrative product must be excluded from home scoring: "+p.id);
 const lbl=rt.load("lib/lipPackLabel.ts").lipPackLabel;

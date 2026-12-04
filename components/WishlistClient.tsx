@@ -5,7 +5,7 @@ import { loadWishlist, removeSaved, SavedItem, WISHLIST_EVENT } from "@/lib/wish
 import { removeWishlistItem, syncWishlist } from "@/lib/cloudWishlist";
 import { STYLES, loadStyleDetail } from "@/lib/style";
 import { catalogProducts } from "@/data/products";
-import { verifiedAmazonOffer } from "@/lib/shopEligibility";
+import { wishlistOffer } from "@/lib/shopEligibility";
 import { loadProfile } from "@/lib/profile";
 import { retailers, CLOTHING_RETAILERS } from "@/lib/retailers";
 import { track, getVisitorId } from "@/lib/analytics";
@@ -103,14 +103,14 @@ export default function WishlistClient() {
               <div className="wl-body">
                 <b>{p.brand}</b>
                 <span>{p.name}</span>
-                <small>{p.subcategory}{verifiedAmazonOffer(p)?.priceLabel ? ` · ${verifiedAmazonOffer(p)!.priceLabel}` : ""}</small>
+                <small>{p.subcategory}{wishlistOffer(p)?.priceLabel ? ` · ${wishlistOffer(p)!.priceLabel}` : ""}</small>
                 <div className="wl-compare">
-                  {verifiedAmazonOffer(p) && (() => {
-                    const offer = verifiedAmazonOffer(p)!;
+                  {wishlistOffer(p) && (() => {
+                    const offer = wishlistOffer(p)!;
                     const r = offer.retailer;
                     const rq = new URLSearchParams({ v: getVisitorId(), tone: tone?.id ?? "", utm_source: "wishlist", utm_medium: "affiliate" });
                     return <a href={`/go/${offer.id}?${rq.toString()}`} target="_blank" rel="nofollow sponsored noopener noreferrer"
-                      onClick={() => track("affiliate_outbound_click", { retailer: r, product: p.id, surface: "wishlist_page" })}>Shop on {retailers[r].name}</a>;
+                      onClick={() => track("affiliate_outbound_click", { retailer: r, product: p.id, surface: "wishlist_page" })}>{r === "amazon" ? "Shop on " : "Shop at "}{retailers[r].name}</a>;
                   })()}
                 </div>
               </div>
@@ -133,7 +133,7 @@ export default function WishlistClient() {
 
       <Link className="wl-add" href="/shop"><span>+</span> Add more to your list {MARK.chevron}</Link>
 
-      <p className="wl-disc">Shopping links currently go to Amazon only. As an Amazon Associate we earn from qualifying purchases.</p>
+      <p className="wl-disc">Each shopping link opens the retailer named on its button. As an Amazon Associate we earn from qualifying purchases.</p>
     </div>
   );
 }
