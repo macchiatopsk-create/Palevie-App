@@ -16,6 +16,7 @@ export function cameraErrorReason(error:unknown):string{
     if(name==="PermissionDeniedError")return "NotAllowedError";
     if(name==="DevicesNotFoundError")return "NotFoundError";
     if(name==="TrackStartError")return "NotReadableError";
+    if(name==="ConstraintNotSatisfiedError")return "OverconstrainedError";
     if(typeof name==="string"&&["NotAllowedError","NotFoundError","NotReadableError","OverconstrainedError","AbortError","SecurityError","InvalidStateError","TypeError"].includes(name))return name;
   }catch{/* An unusual throwing property cannot interrupt the mirror fallback. */}
   return "camera_error";

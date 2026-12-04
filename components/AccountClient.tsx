@@ -17,11 +17,25 @@ import {COLOR_MOODS} from "@/lib/colorDiscovery";
 import {NAV_ICON} from "./icons";
 type Account={id:string;email:string;displayName:string;createdAt:string};
 const timestamp=(value:unknown)=>{const t=value&&typeof value==="object"?Date.parse(String((value as {createdAt?:unknown}).createdAt||"")):0;return Number.isFinite(t)?t:0;};
+const CREDENTIAL_CODES=["invalid_credentials","email_not_confirmed","invalid_grant","user_not_found"];
+/** Separate wrong-credential failures from throttling and network/service failures. */
+function signInErrorKind(error:unknown):"credentials"|"rate_limit"|"service"{
+  try{
+    const e=(error&&typeof error==="object"?error:{}) as {code?:unknown;status?:unknown;name?:unknown};
+    if(e.code==="over_request_rate_limit"||e.code==="over_email_send_rate_limit"||e.status===429)return "rate_limit";
+    if(typeof e.code==="string"&&CREDENTIAL_CODES.includes(e.code))return "credentials";
+    if(typeof e.code==="string"&&e.code)return "service";
+    if(typeof e.status==="number"&&e.status>=500)return "service";
+    if(e.name==="AuthRetryableFetchError"||e.name==="AuthUnknownError")return "service";
+  }catch{/* An odd error object is treated as a credential failure below. */}
+  return "credentials";
+}
 export default function AccountClient(){
-  const router=useRouter(),mounted=useRef(true),busyRef=useRef(false);
+  const router=useRouter(),mounted=useRef(true),busyRef=useRef(false),requestRef=useRef(0);
   const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[mode,setMode]=useState<"signin"|"signup">("signin"),[passwordProblem,setPasswordProblem]=useState(""),[serviceProblem,setServiceProblem]=useState("");
   const [account,setAccount]=useState<Account|null>(null),[status,setStatus]=useState(""),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
   const [tab,setTab]=useState<"overview"|"settings">("overview"),[name,setName]=useState(""),[deleteText,setDeleteText]=useState(""),[listCount,setListCount]=useState(0),[discovery,setDiscovery]=useState(loadDiscoveryPreferences);
+  const latest=useRef({mode,email,password});latest.current={mode,email,password};
   async function refresh(){
     try{
       const supabase=getSupabaseBrowser();if(!supabase){setStatus("Account sync is temporarily unavailable. You can still use Palevie for free.");return;}
@@ -53,7 +67,35 @@ export default function AccountClient(){
   useEffect(()=>{mounted.current=true;document.body.classList.add("h2-clean");void refresh();const sync=()=>{setListCount(loadWishlist().length);setDiscovery(loadDiscoveryPreferences());};window.addEventListener(WISHLIST_EVENT,sync);window.addEventListener(DISCOVERY_EVENT,sync);return()=>{mounted.current=false;document.body.classList.remove("h2-clean");window.removeEventListener(WISHLIST_EVENT,sync);window.removeEventListener(DISCOVERY_EVENT,sync);};},[]);
   useEffect(()=>{if(account&&!account.displayName)router.replace("/account/setup");},[account,router]);
   async function perform(action:()=>Promise<void>){if(busyRef.current)return;busyRef.current=true;setBusy(true);try{await action();}catch{setStatus("That action could not complete. Please try again.");}finally{busyRef.current=false;if(mounted.current)setBusy(false);}}
-  function passwordAuth(){void perform(async()=>{const supabase=getSupabaseBrowser();if(!supabase)return setStatus("Account service unavailable.");if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))return setStatus("Enter a valid email.");setPasswordProblem("");setServiceProblem("");if(mode==="signup"){const problem=newPasswordError(password);if(problem){setStatus("");return setPasswordProblem(problem);}}track("signup_started",{method:mode==="signup"?"password_signup":"password_signin"});if(mode==="signup"){const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:`${window.location.origin}/account`}});if(error){const code=(error as {code?:unknown}).code;const message=authErrorMessage(error,"We could not create the account. Please try again.");if(code==="weak_password"||code==="same_password"){setStatus("");return setPasswordProblem(message);}if(code==="password_check_unavailable"){setStatus("");return setServiceProblem(message);}return setStatus(message);}if(data.session){track("signup_completed",{method:"password_signup"});setStatus("");await refresh();}else setStatus("Check your email for the confirmation link. Already registered? Use Sign in or reset your password.");}else{const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error){setStatus("");return setPasswordProblem("Email or password didn't match, or the account needs confirmation.");}setStatus("");await refresh();}setPassword("");});}
+  function passwordAuth(){void perform(async()=>{
+    // New submit: drop every previous auth error before validating, so only this attempt's result is shown.
+    setPasswordProblem("");setServiceProblem("");setStatus("");
+    const supabase=getSupabaseBrowser();if(!supabase)return setStatus("Account service unavailable.");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))return setStatus("Enter a valid email.");
+    const submitted={mode,email,password},token=++requestRef.current;
+    // A late response may only touch the form if the user is still looking at what they submitted.
+    const fresh=()=>mounted.current&&token===requestRef.current&&latest.current.mode===submitted.mode&&latest.current.email===submitted.email&&latest.current.password===submitted.password;
+    const fieldError=(message:string)=>{if(!fresh())return;setStatus("");setPasswordProblem(message);};
+    const serviceError=(message:string)=>{if(!fresh())return;setStatus("");setServiceProblem(message);};
+    if(mode==="signup"){const problem=newPasswordError(password);if(problem)return fieldError(problem);}
+    track("signup_started",{method:mode==="signup"?"password_signup":"password_signin"});
+    if(mode==="signup"){
+      const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{emailRedirectTo:`${window.location.origin}/account`}});
+      if(error){const code=(error as {code?:unknown}).code;const message=authErrorMessage(error,"We could not create the account. Please try again.");if(code==="weak_password"||code==="same_password")return fieldError(message);if(code==="password_check_unavailable")return serviceError(message);if(fresh())setStatus(message);return;}
+      if(data.session){track("signup_completed",{method:"password_signup"});setStatus("");await refresh();}else setStatus("Check your email for the confirmation link. Already registered? Use Sign in or reset your password.");
+    }else{
+      const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});
+      if(error){
+        // Only credential failures belong on the password field; throttling and service failures are form-level.
+        const kind=signInErrorKind(error);
+        if(kind==="rate_limit")return serviceError("Too many sign-in attempts. Please wait a moment and try again.");
+        if(kind==="service")return serviceError("Sign-in is temporarily unavailable. Please check your connection and try again.");
+        return fieldError("Email or password didn't match, or the account needs confirmation.");
+      }
+      setStatus("");await refresh();
+    }
+    if(mounted.current&&latest.current.password===submitted.password)setPassword("");
+  });}
   function magicLink(){void perform(async()=>{setPasswordProblem("");setServiceProblem("");const supabase=getSupabaseBrowser();if(!supabase)return setStatus("Account service unavailable.");if(!email.includes("@"))return setStatus("Enter your email first.");const {error}=await supabase.auth.signInWithOtp({email:email.trim(),options:{emailRedirectTo:`${window.location.origin}/account`}});setStatus(error?error.message:"Check your email for the sign-in link.");});}
   function resetPassword(){void perform(async()=>{setPasswordProblem("");setServiceProblem("");const supabase=getSupabaseBrowser(),target=account?.email||email;if(!supabase||!target.includes("@"))return setStatus("Enter your email first.");const {error}=await supabase.auth.resetPasswordForEmail(target,{redirectTo:`${window.location.origin}/account/reset`});setStatus(error?error.message:"Check your email for the password-reset link.");});}
   function oauth(provider:"google"|"apple"){void perform(async()=>{const supabase=getSupabaseBrowser();if(!supabase)return setStatus("Account service unavailable.");const {error}=await supabase.auth.signInWithOAuth({provider,options:{redirectTo:`${window.location.origin}/auth/callback`,queryParams:{prompt:"select_account"}}});if(error)setStatus(error.message);});}

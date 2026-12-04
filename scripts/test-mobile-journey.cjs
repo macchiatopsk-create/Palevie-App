@@ -26,7 +26,7 @@ const error=name=>Object.assign(Error('private-detail'),{name});
  await test('camera error reasons are whitelisted, cross-realm safe and leak nothing',()=>{
   const r=camera.cameraErrorReason;
   assert.equal(r({name:'NotAllowedError'}),'NotAllowedError');assert.equal(r({name:'PermissionDeniedError'}),'NotAllowedError');
-  assert.equal(r({name:'DevicesNotFoundError'}),'NotFoundError');assert.equal(r({name:'TrackStartError'}),'NotReadableError');
+  assert.equal(r({name:'DevicesNotFoundError'}),'NotFoundError');assert.equal(r({name:'TrackStartError'}),'NotReadableError');assert.equal(r({name:'ConstraintNotSatisfiedError'}),'OverconstrainedError');
   for(const bad of [null,undefined,'private-message',{name:'private-message'},{get name(){throw Error('x');}}])assert.equal(r(bad),'camera_error');
  });
  await test('reset: policy failure is an accessible alert and makes no Auth request',async()=>{
@@ -62,6 +62,9 @@ const error=name=>Object.assign(Error('private-detail'),{name});
   const stream=cameraStream();let calls=[];
   const h=harness('components/CameraDrape.tsx',props,{getUserMedia:c=>{calls.push(c);return calls.length===1?Promise.reject(error('OverconstrainedError')):Promise.resolve(stream);}});
   h.find('button','Turn on front camera').props.onClick();await h.settle();assert.equal(calls.length,2);assert.equal(calls[1].video.facingMode,'user','front-camera preference is kept');assert.equal(calls[1].video.width,undefined);assert.equal(calls[1].video.height,undefined);assert.equal(calls[1].audio,false);h.find('video');h.unmount();assert.equal(stream.track.stops,1);
+  for(const legacy of ['ConstraintNotSatisfiedError']){const s2=cameraStream();let c2=[];
+   const hl=harness('components/CameraDrape.tsx',props,{getUserMedia:c=>{c2.push(c);return c2.length===1?Promise.reject(error(legacy)):Promise.resolve(s2);}});
+   hl.find('button','Turn on front camera').props.onClick();await hl.settle();assert.equal(c2.length,2,legacy+' retries without size hints');assert.equal(c2[1].video.width,undefined);hl.find('video');hl.unmount();}
   calls=[];const h2=harness('components/CameraDrape.tsx',props,{getUserMedia:c=>{calls.push(c);return Promise.reject(error('NotAllowedError'));}});
   h2.find('button','Turn on front camera').props.onClick();await h2.settle();assert.equal(calls.length,1);h2.unmount();
  });
@@ -172,6 +175,61 @@ const error=name=>Object.assign(Error('private-detail'),{name});
   h.video.play=()=>{h.video.paused=false;return Promise.resolve();};h.find('button','Tap to show camera').props.onClick();await h.settle();h.find('video').props.onPlaying();h.flush();
   assert.equal(h.find('button','Looks better').props.disabled,false);
   h.video.play=()=>Promise.reject(error('AbortError'));stream.track.emit('unmute');await h.settle();assert(h.text().includes('could not play'),'other play errors still fail');h.unmount();
+ });
+ await test('camera: a manual "Tap to show camera" play that is also refused releases the track and offers restart or mirror',async()=>{
+  const stream=cameraStream();let calls=0;const h=harness('components/CameraDrape.tsx',props,{getUserMedia:()=>{calls++;return Promise.resolve(stream);}});
+  h.find('button','Turn on front camera').props.onClick();await h.settle();h.find('video').props.onPlaying();h.flush();
+  h.video.play=()=>Promise.reject(error('NotAllowedError'));stream.track.muted=true;stream.track.emit('mute');stream.track.muted=false;stream.track.emit('unmute');await h.settle();
+  assert.equal(stream.track.stops,0,'automatic refusal keeps the track');
+  h.find('button','Tap to show camera').props.onClick();await h.settle();
+  assert.equal(stream.track.stops,1,'manual refusal releases the track');assert(h.nodes().some(n=>n.props.role==='alert'),'error is shown');
+  assert(!h.nodes().some(n=>n.type==='button'&&String(n.children||n.props.children).includes('Tap to show camera')),'no dead resume button');
+  h.find('button','Turn on front camera');h.find('button','Use a mirror instead');
+  assert.deepEqual(h.events.filter(e=>e.name==='drape_camera_error').map(e=>e.properties.reason),['play_failed']);h.unmount();
+ });
+ await test('account: rate-limit, network and service sign-in errors are form alerts; only credential errors mark the password',async()=>{
+  let failure;const supabase={auth:{getSession:()=>Promise.resolve({data:{session:null},error:null}),signInWithPassword:()=>Promise.resolve({error:failure})}};
+  const h=harness('components/AccountClient.tsx',{},{supabase,window:{location:{search:'',origin:'https://example.test'}}});await h.settle();
+  const type=(i,v)=>h.nodes().filter(n=>n.type==='input')[i].props.onChange({target:{value:v}});
+  const submit=async()=>{h.find('form').props.onSubmit({preventDefault(){}});await h.settle();};
+  const invalid=()=>h.nodes().filter(n=>n.type==='input').some(n=>n.props['aria-invalid']);
+  type(0,'user@example.test');type(1,'oldpw1');h.flush();
+  for(const f of [{code:'over_request_rate_limit',status:429,message:'rate'},{status:429,message:'rate'},{name:'AuthRetryableFetchError',status:0,message:'Failed to fetch'},{status:503,message:'down'},{code:'unexpected_failure',status:500,message:'x'}]){
+   failure=f;await submit();assert(!invalid(),JSON.stringify(f)+' must not mark the password invalid');
+   assert(h.nodes().some(n=>n.props.role==='alert'&&n.props.id==='account-service-error'),JSON.stringify(f)+' form-level alert');assert(!h.text().includes("didn't match"));
+  }
+  failure={code:'over_request_rate_limit',status:429,message:'rate'};await submit();assert(h.text().includes('wait'));
+  failure={code:'invalid_credentials',status:400,message:'Invalid login credentials'};await submit();
+  assert(invalid(),'credential error marks the password');assert(h.text().includes("didn't match"));assert(!h.nodes().some(n=>n.props.id==='account-service-error'),'stale service alert cleared');
+  failure={code:'email_not_confirmed',status:400,message:'x'};await submit();assert(invalid());h.unmount();
+ });
+ await test('account: a late sign-up response does not mark the current sign-in password invalid',async()=>{
+  const pending=deferred();const supabase={auth:{getSession:()=>Promise.resolve({data:{session:null},error:null}),signUp:()=>pending.promise}};
+  const h=harness('components/AccountClient.tsx',{},{supabase,window:{location:{search:'',origin:'https://example.test'}}});await h.settle();
+  const type=(i,v)=>h.nodes().filter(n=>n.type==='input')[i].props.onChange({target:{value:v}});
+  const invalid=()=>h.nodes().filter(n=>n.type==='input').some(n=>n.props['aria-invalid']);
+  h.find('button','Sign up').props.onClick();h.flush();type(0,'user@example.test');type(1,strong);h.flush();
+  h.find('form').props.onSubmit({preventDefault(){}});await h.settle();
+  h.find('button','Sign in').props.onClick();h.flush();type(1,'another-password-1');h.flush();
+  pending.resolve({data:{},error:{code:'weak_password',message:'Password is too weak'}});await h.settle();
+  assert(!invalid(),'stale field error must not mark the new input');assert(!h.text().includes('too weak'),'stale message not shown');
+  // Control: when mode and values still match, the field error is applied.
+  const p2=deferred();supabase.auth.signUp=()=>p2.promise;
+  h.find('button','Sign up').props.onClick();h.flush();type(1,strong+'!');h.flush();h.find('form').props.onSubmit({preventDefault(){}});await h.settle();
+  p2.resolve({data:{},error:{code:'weak_password',message:'Password is too weak'}});await h.settle();assert(invalid(),'matching response still marks the field');h.unmount();
+ });
+ await test('account: a new submit clears previous password and service errors even when email validation fails',async()=>{
+  let failure={code:'invalid_credentials',status:400,message:'x'};
+  const supabase={auth:{getSession:()=>Promise.resolve({data:{session:null},error:null}),signInWithPassword:()=>Promise.resolve({error:failure})}};
+  const h=harness('components/AccountClient.tsx',{},{supabase,window:{location:{search:'',origin:'https://example.test'}}});await h.settle();
+  const type=(i,v)=>h.nodes().filter(n=>n.type==='input')[i].props.onChange({target:{value:v}});
+  const submit=async()=>{h.find('form').props.onSubmit({preventDefault(){}});await h.settle();};
+  const invalid=()=>h.nodes().filter(n=>n.type==='input').some(n=>n.props['aria-invalid']);
+  type(0,'user@example.test');type(1,'oldpw1');h.flush();await submit();assert(invalid());
+  type(0,'user@intranet');h.flush();await submit();
+  assert(h.text().includes('valid email'));assert(!invalid(),'stale password error cleared');assert(!h.text().includes("didn't match"));
+  failure={code:'over_request_rate_limit',status:429,message:'x'};type(0,'user@example.test');h.flush();await submit();assert(h.nodes().some(n=>n.props.id==='account-service-error'));
+  type(0,'user@intranet');h.flush();await submit();assert(!h.nodes().some(n=>n.props.id==='account-service-error'),'stale service alert cleared');assert(h.text().includes('valid email'));h.unmount();
  });
  await test('camera: hiding the page releases the stream and returns to a retryable start screen',async()=>{
   const stream=cameraStream();let calls=0;

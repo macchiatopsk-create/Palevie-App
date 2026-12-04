@@ -29,12 +29,14 @@ export default function CameraDrape({colors,side,onSide,onPick,onWorse,onCant,on
     if(playTimer.current)clearTimeout(playTimer.current);playTimer.current=null;setCameraPlaying(true);
     if(startedStream.current!==stream.id){startedStream.current=stream.id;if(telemetry)track("drape_camera_started",{surface:"guided_draping",evidence:"video_playing"});}
   }
-  function resume(){
+  function resume(manual=false){
     const video=videoRef.current,stream=streamRef.current,request=generation.current;if(!video||!stream)return;
     const isCurrent=()=>mounted.current&&request===generation.current&&streamRef.current===stream&&videoRef.current===video;
     // A track "unmute" is not a user gesture, so play() can be refused (NotAllowedError) on a healthy track.
     // Keep the stream and the manual "Tap to show camera" button instead of stopping the camera.
-    void playCurrentCamera(video,isCurrent,error=>{if(cameraErrorReason(error)==="NotAllowedError"){setCameraPlaying(false);return;}fail("play_failed","The preview could not play. Try again or use a mirror.");});
+    // Only an automatic resume may keep the stream on NotAllowedError. If the user's own tap is refused too,
+    // nothing more can be done with this stream: release it and offer restart or the mirror.
+    void playCurrentCamera(video,isCurrent,error=>{if(!manual&&cameraErrorReason(error)==="NotAllowedError"){setCameraPlaying(false);return;}fail("play_failed","The preview could not play. Try again or use a mirror.");});
     const frame=(video as HTMLVideoElement&{requestVideoFrameCallback?:(cb:()=>void)=>number}).requestVideoFrameCallback;
     if(typeof frame==="function")frame.call(video,()=>{if(isCurrent())playing();});
   }
@@ -144,7 +146,7 @@ export default function CameraDrape({colors,side,onSide,onPick,onWorse,onCant,on
     {hideGuide&&<div className="camera-drape-livebar"><span><b>Live Draping</b><small>Compare colors beside your face</small></span><em>On-device</em></div>}
     {hideGuide ? <>
       <div className={`camera-drape-stage ${styles.stage}`} ref={stageRef}><video ref={videoRef} className="camera-drape-video" autoPlay playsInline muted onPlaying={playing} onTimeUpdate={playing} onPause={()=>setCameraPlaying(false)} onWaiting={()=>setCameraPlaying(false)} onStalled={()=>setCameraPlaying(false)} onEmptied={()=>setCameraPlaying(false)} onError={()=>fail("video_error","The preview could not be displayed. Try again or use a mirror.")} aria-label="Live front-camera preview"/>
-        {!cameraPlaying&&<button type="button" className="camera-drape-resume" onClick={resume}>Tap to show camera</button>}
+        {!cameraPlaying&&<button type="button" className="camera-drape-resume" onClick={()=>resume(true)}>Tap to show camera</button>}
         <div className="camera-drape-vignette" aria-hidden="true"/><div className="camera-drape-guide" aria-hidden="true"/><div className="camera-drape-cloth" style={{background:current.hex}}><div className="camera-drape-cloth-folds" aria-hidden="true"/><span>{current.label}</span></div>
         <div className={`camera-drape-switch ${styles.scanSwitch}`} role="group" aria-label="Choose color to compare">
           {colors.slice(0,2).map((c,i)=><button key={c.hex} type="button" onClick={()=>chooseSide(i)} aria-pressed={side===i}
@@ -156,7 +158,7 @@ export default function CameraDrape({colors,side,onSide,onPick,onWorse,onCant,on
       <div className="qz-actions camera-drape-actions"><button type="button" disabled={!cameraPlaying||!canPick} className="dr-pick camera-drape-pick" onClick={()=>{if(canPick)rate(()=>onPick());}}>{MARK.check} Looks better</button>{onWorse&&<button type="button" disabled={!cameraPlaying} className="camera-drape-link" onClick={()=>rate(()=>onWorse())}>Looks worse</button>}<button type="button" disabled={!cameraPlaying} className="qz-skip dr-skip" onClick={()=>rate(onCant)}>Honestly can't tell</button><div className="camera-drape-subactions"><button type="button" className="camera-drape-link" onClick={useMirror}>Switch to mirror</button>{onPrev&&<button type="button" className="camera-drape-link" onClick={onPrev}>Previous comparison</button>}</div></div>
     </> : <DrapeLiveGuide videoRef={videoRef} stageRef={stageRef} playing={cameraPlaying} colors={colors} side={side} onSide={chooseSide} voteButtons={voteButtons}>
       <div className={`camera-drape-stage ${styles.stage}`} ref={stageRef}><video ref={videoRef} className="camera-drape-video" autoPlay playsInline muted onPlaying={playing} onTimeUpdate={playing} onPause={()=>setCameraPlaying(false)} onWaiting={()=>setCameraPlaying(false)} onStalled={()=>setCameraPlaying(false)} onEmptied={()=>setCameraPlaying(false)} onError={()=>fail("video_error","The preview could not be displayed. Try again or use a mirror.")} aria-label="Live front-camera preview"/>
-        {!cameraPlaying&&<button type="button" className="camera-drape-resume" onClick={resume}>Tap to show camera</button>}
+        {!cameraPlaying&&<button type="button" className="camera-drape-resume" onClick={()=>resume(true)}>Tap to show camera</button>}
         <div className="camera-drape-vignette" aria-hidden="true"/><div className="camera-drape-guide" aria-hidden="true"/><div className="camera-drape-cloth" style={{background:current.hex}}><div className="camera-drape-cloth-folds" aria-hidden="true"/><span>{current.label}</span></div>
       </div>
       {secondaryActions}
