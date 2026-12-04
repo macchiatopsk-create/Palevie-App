@@ -1,4 +1,5 @@
 import { getToneProfile } from "./palettes";
+import { DRAPE_PAIRS } from "./drapingState";
 
 /**
  * Style preferences: the user picks the aesthetics they like, Palevie
@@ -194,21 +195,35 @@ export function colorWord(hex: string): string {
   return light && !/pink|rose|tan/.test(base) ? `light ${base}` : base;
 }
 
-/** Casual starter pieces in the given swatches. The color word (not a quiz mood name) drives label, search and identity. */
+/** Name for a swatch: an existing draping name ("Soft ivory", "Camel") wins; only unnamed colors are approximated by hue. */
+export function swatchWord(hex: string): string {
+  const key = hex.toLowerCase();
+  for (const pair of DRAPE_PAIRS) for (const c of pair.colors) if (c.hex.toLowerCase() === key) return c.label.toLowerCase();
+  return colorWord(hex);
+}
+
+/** Pieces for one style in the given swatches. Palette colors only change color; style, garment types, fit and pattern preferences still apply. */
+export function palettePieces(colors: string[], style: StyleId, cats?: GarmentCat[], detail?: StyleDetail, fit?: FitPref | null): StylePiece[] {
+  if (!colors.length) return [];
+  const pool = cats && cats.length ? GARMENTS[style].filter(g => cats.includes(g.cat)) : GARMENTS[style];
+  const fitWord = fit === "oversized" ? "oversized" : fit === "fitted" ? "fitted" : "";
+  return pool.map((g, i) => {
+    const hex = colors[i % colors.length], word = swatchWord(hex);
+    const query = [detail?.pattern === "solids" ? "solid" : "", word, fitWord && (g.cat === "tops" || g.cat === "outerwear") ? fitWord : "", g.name, "women"].filter(Boolean).join(" ");
+    return { label: `${cap(word)} ${g.name}`, query, hex, icon: g.icon, why: g.why, cat: g.cat, colorKey: hex.toLowerCase() };
+  });
+}
+
+/** Casual starter pieces in the given swatches (no saved style preferences). */
 export function moodStarterPieces(colors: string[]): StylePiece[] {
-  const pool = GARMENTS.casual;
-  return colors.length ? pool.map((g, i) => {
-    const hex = colors[i % colors.length], word = colorWord(hex);
-    return {
-      label: `${cap(word)} ${g.name}`,
-      query: `${word} ${g.name} women`,
-      hex,
-      icon: g.icon,
-      why: g.why,
-      cat: g.cat,
-      colorKey: hex.toLowerCase(),
-    };
-  }) : [];
+  return palettePieces(colors, "casual");
+}
+
+/** Sections for palette-driven fashion. Saved styles / clothing types are kept; casual starters only appear when nothing is saved. */
+export function paletteFashionSections(colors: string[], styleIds: StyleId[], cats: GarmentCat[], detail?: StyleDetail, fit?: FitPref | null): { style: StyleId; saved: boolean; pieces: StylePiece[] }[] {
+  const hasPrefs = styleIds.length > 0 || cats.length > 0;
+  if (!hasPrefs) return [{ style: "casual", saved: false, pieces: moodStarterPieces(colors) }];
+  return (styleIds.length ? styleIds : (["casual"] as StyleId[])).map(style => ({ style, saved: true, pieces: palettePieces(colors, style, cats, detail, fit) }));
 }
 
 function cap(s: string) { return s.charAt(0).toUpperCase() + s.slice(1); }

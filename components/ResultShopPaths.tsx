@@ -18,7 +18,7 @@ export default function ResultShopPaths({mood}:{mood:ColorMoodId}){
         <span className="rs-shop-path-swatches" aria-hidden>{palette.colors.slice(0,5).map(hex=><i key={hex} style={{background:hex}}/>)}</span>
         <span className="rs-shop-path-action">Explore outfit ideas <span aria-hidden>↗</span></span>
       </Link>
-      <Link href="/shop?tab=beauty" className="rs-shop-path rs-shop-path-beauty" onClick={()=>{track("shop_category_selected",{category:"beauty",surface:"quiz_result",mood});track("discovery_shop_clicked",{surface:"quick_result",mood,category:"beauty"});}}>
+      <Link href={`/shop?tab=beauty&palette=${mood}`} className="rs-shop-path rs-shop-path-beauty" onClick={()=>{track("shop_category_selected",{category:"beauty",surface:"quiz_result",mood});track("discovery_shop_clicked",{surface:"quick_result",mood,category:"beauty"});}}>
         <span className="rs-shop-path-kicker">02 / BEAUTY</span>
         <strong>Shop Beauty</strong>
         <span className="rs-shop-path-desc">Lip, cheek and eye shades to compare with your palette.</span>
