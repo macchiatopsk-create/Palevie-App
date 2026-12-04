@@ -11,8 +11,8 @@ export function newPasswordError(password: string): string | null {
   // pattern entirely ("!!!!!!!!!!!!" -> ""), so the unstripped text is checked too.
   const lowered = password.toLowerCase();
   if (/^(password|qwerty|letmein|welcome|admin|palevie|iloveyou|abc123|1234567890)\d*$/.test(simplified)
-      || /^([\s\S]{1,4})\1{2,}$/.test(simplified)
-      || /^([\s\S]{1,4})\1{2,}$/.test(lowered)
+      || /^([\s\S]{1,4})\1{2,}$/u.test(simplified)
+      || /^([\s\S]{1,4})\1{2,}$/u.test(lowered)
       || /^\d+$/.test(simplified)) {
     return "That password is too easy to guess. Choose a unique passphrase instead.";
   }

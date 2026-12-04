@@ -4,8 +4,8 @@ export function canRateCamera(video:HTMLVideoElement|null,stream:MediaStream|nul
   return stream.getVideoTracks().some(track=>track.readyState==="live"&&!track.muted&&track.enabled);
 }
 /** Ignore late failures from a replaced camera session. */
-export async function playCurrentCamera(video:HTMLVideoElement,isCurrent:()=>boolean,onError:()=>void):Promise<void>{
-  try{await video.play();}catch{if(isCurrent())onError();}
+export async function playCurrentCamera(video:HTMLVideoElement,isCurrent:()=>boolean,onError:(error:unknown)=>void):Promise<void>{
+  try{await video.play();}catch(error){if(isCurrent())onError(error);}
 }
 /** Some browser/wrapper errors come from another realm, so instanceof DOMException
  * can reject a genuine permission error. Read only a whitelisted name, never a raw

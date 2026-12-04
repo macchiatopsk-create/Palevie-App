@@ -17,9 +17,10 @@ export default function ResetPasswordClient(){
   },[]);
   async function save(){
     if(pending.current||saved||!ok)return;
+    setServiceError("");
     const problem=pw!==pw2?"Passwords don't match.":newPasswordError(pw);
     if(problem){setStatus("");return setFieldError(problem);}
-    setFieldError("");setServiceError("");
+    setFieldError("");
     const supabase=getSupabaseBrowser();if(!supabase)return setStatus("Account service is unavailable.");
     const password=pw;pending.current=true;setBusy(true);setStatus("Checking password safety and saving…");
     const slow=setTimeout(()=>{if(mounted.current)setStatus("The sign-in service is taking longer than usual. Do not submit again; check the result here or sign in using your email link.");},12000);

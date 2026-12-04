@@ -15,8 +15,8 @@ const error=name=>Object.assign(Error('private-detail'),{name});
   for(const bad of ['short','Password123456!','abcdabcdabcd','123456789012'])assert(policy.newPasswordError(bad),bad);
   assert.equal(policy.newPasswordError(strong),null);
   // Symbol/space padding must not erase a repeated pattern before it is checked.
-  for(const bad of ['!'.repeat(12),' '.repeat(12),'@'.repeat(16),'!@#$!@#$!@#$','-_-_-_-_-_-_','ab!ab!ab!ab!'])assert(policy.newPasswordError(bad),JSON.stringify(bad));
-  for(const good of ['correct-horse-battery!','Tr0ub4dor&3-xkcd..','a!b@c#d$e%f^g&','hello world, again!'])assert.equal(policy.newPasswordError(good),null,good);assert(policy.NEW_PASSWORD_HELP.includes('12'));
+  for(const bad of ['!'.repeat(12),' '.repeat(12),'@'.repeat(16),'!@#$!@#$!@#$','-_-_-_-_-_-_','ab!ab!ab!ab!','😀'.repeat(12),'👍🏽'.repeat(6),'😀😁😂🤣😀😁😂🤣😀😁😂🤣'])assert(policy.newPasswordError(bad),JSON.stringify(bad));
+  for(const good of ['correct-horse-battery!','Tr0ub4dor&3-xkcd..','a!b@c#d$e%f^g&','hello world, again!','😀😁😂🤣😃😄😅😆😉😊😋😎'])assert.equal(policy.newPasswordError(good),null,good);assert(policy.NEW_PASSWORD_HELP.includes('12'));
  });
  await test('auth error text is readable and never serialized objects',()=>{
   const m=policy.authErrorMessage;
@@ -50,12 +50,12 @@ const error=name=>Object.assign(Error('private-detail'),{name});
   }
  });
  await test('camera: denied, legacy-denied, missing and busy devices give specific mirror-ready alerts',async()=>{
-  for(const [name,expected,reason] of [['NotAllowedError','Camera access was blocked','NotAllowedError'],['PermissionDeniedError','Camera access was blocked','NotAllowedError'],['NotFoundError','No camera was found','NotFoundError'],['NotReadableError','in use by another app','NotReadableError'],['Weird','could not start','camera_error']]){
+  for(const [name,expected,reason] of [['NotAllowedError','Camera access was blocked','NotAllowedError'],['PermissionDeniedError','Camera access was blocked','NotAllowedError'],['NotFoundError','No camera was found','NotFoundError'],['NotReadableError','could not be read','NotReadableError'],['Weird','could not start','camera_error']]){
    const h=harness('components/CameraDrape.tsx',props,{getUserMedia:()=>Promise.reject(error(name))});
    h.find('button','Turn on front camera').props.onClick();await h.settle();
    assert(h.text().includes(expected),name+': '+h.text());assert(h.nodes().some(n=>n.props.role==='alert'));h.find('button','Use a mirror instead');
    assert.deepEqual(h.events.filter(e=>e.name==='drape_camera_error').map(e=>e.properties.reason),[reason]);
-   assert(!JSON.stringify(h.events).includes('private-detail'));h.unmount();
+   assert(!JSON.stringify(h.events).includes('private-detail'));if(name==='NotReadableError')assert(!h.text().includes('in use by another app'),'must not assert a cause');h.unmount();
   }
  });
  await test('camera: over-constrained request retries once with plain video; denial is not retried',async()=>{
@@ -132,9 +132,46 @@ const error=name=>Object.assign(Error('private-detail'),{name});
   assert(h.text().includes('temporarily unavailable'));assert(h.nodes().some(n=>n.props.role==='alert'));
   assert(h.nodes().filter(n=>n.type==='input').every(n=>!n.props['aria-invalid']),'service error must not mark inputs invalid');
   set(0,strong+'!');h.flush();assert(h.text().includes('temporarily unavailable'),'editing input does not hide a service error');
+  set(1,strong+'!');h.flush();updates=0;
   result={error:{code:'weak_password',message:'Password is too weak'}};await submit();
+  assert.equal(updates,1,'matching inputs must actually reach updateUser');
   assert(h.nodes().filter(n=>n.type==='input').every(n=>n.props['aria-invalid']===true),'policy error from Auth is a field error');
+  assert(h.text().includes('too weak')&&!h.text().includes('temporarily unavailable'));
   set(0,strong+'?');h.flush();assert(!h.text().includes('too weak'),'editing clears a field error');h.unmount();
+ });
+ await test('reset: a new submit that fails local validation clears a stale service error',async()=>{
+  const supabase={auth:{getSession:()=>Promise.resolve({data:{session:{}},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),updateUser:()=>Promise.resolve({error:{code:'password_check_unavailable',message:'Password check is temporarily unavailable'}})}};
+  const h=harness('components/ResetPasswordClient.tsx',{},{supabase});await h.settle();
+  const set=(i,v)=>h.nodes().filter(n=>n.type==='input')[i].props.onChange({target:{value:v}});
+  const submit=async()=>{h.find('form').props.onSubmit({preventDefault(){}});await h.settle();};
+  set(0,strong);set(1,strong);h.flush();await submit();assert(h.text().includes('temporarily unavailable'));
+  set(1,'different');h.flush();assert(h.text().includes('temporarily unavailable'),'editing keeps it');
+  await submit();assert(h.text().includes("don't match"));assert(!h.text().includes('temporarily unavailable'),'stale service alert cleared');
+  assert.equal(h.nodes().filter(n=>n.props.role==='alert').length,1,'only one alert');h.unmount();
+ });
+ await test('account: sign-up service failure is a form alert, not a field error; weak_password is a field error',async()=>{
+  let result={data:{},error:{code:'password_check_unavailable',message:'Password check is temporarily unavailable'}};
+  const supabase={auth:{getSession:()=>Promise.resolve({data:{session:null},error:null}),signUp:()=>Promise.resolve(result)}};
+  const h=harness('components/AccountClient.tsx',{},{supabase,window:{location:{search:'',origin:'https://example.test'}}});await h.settle();
+  const type=(i,v)=>h.nodes().filter(n=>n.type==='input')[i].props.onChange({target:{value:v}});
+  const submit=async()=>{h.find('form').props.onSubmit({preventDefault(){}});await h.settle();};
+  const invalid=()=>h.nodes().filter(n=>n.type==='input').some(n=>n.props['aria-invalid']);
+  h.find('button','Sign up').props.onClick();h.flush();type(0,'user@example.test');type(1,strong);h.flush();await submit();
+  assert(h.nodes().some(n=>n.props.role==='alert'&&String(n.children||n.props.children).includes('temporarily unavailable')),'service alert shown');
+  assert(!invalid(),'valid password must not be marked invalid');
+  type(1,strong+'!');h.flush();assert(h.text().includes('temporarily unavailable'),'editing keeps the retry message');
+  result={data:{},error:{code:'weak_password',message:'Password is too weak'}};await submit();
+  assert(invalid(),'weak_password marks the field');assert(!h.text().includes('temporarily unavailable'));h.unmount();
+ });
+ await test('camera: unmute resume refused with NotAllowedError keeps the healthy track and the manual resume button',async()=>{
+  const stream=cameraStream();const h=harness('components/CameraDrape.tsx',props,{getUserMedia:()=>Promise.resolve(stream)});
+  h.find('button','Turn on front camera').props.onClick();await h.settle();h.find('video').props.onPlaying();h.flush();
+  h.video.play=()=>Promise.reject(error('NotAllowedError'));stream.track.muted=true;stream.track.emit('mute');stream.track.muted=false;stream.track.emit('unmute');await h.settle();
+  assert.equal(stream.track.stops,0,'track must stay running');assert(!h.nodes().some(n=>n.props.role==='alert'),'no error screen');
+  h.find('button','Tap to show camera');assert.equal(h.find('button','Looks better').props.disabled,true);
+  h.video.play=()=>{h.video.paused=false;return Promise.resolve();};h.find('button','Tap to show camera').props.onClick();await h.settle();h.find('video').props.onPlaying();h.flush();
+  assert.equal(h.find('button','Looks better').props.disabled,false);
+  h.video.play=()=>Promise.reject(error('AbortError'));stream.track.emit('unmute');await h.settle();assert(h.text().includes('could not play'),'other play errors still fail');h.unmount();
  });
  await test('camera: hiding the page releases the stream and returns to a retryable start screen',async()=>{
   const stream=cameraStream();let calls=0;

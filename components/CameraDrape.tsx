@@ -32,7 +32,9 @@ export default function CameraDrape({colors,side,onSide,onPick,onWorse,onCant,on
   function resume(){
     const video=videoRef.current,stream=streamRef.current,request=generation.current;if(!video||!stream)return;
     const isCurrent=()=>mounted.current&&request===generation.current&&streamRef.current===stream&&videoRef.current===video;
-    void playCurrentCamera(video,isCurrent,()=>fail("play_failed","The preview could not play. Try again or use a mirror."));
+    // A track "unmute" is not a user gesture, so play() can be refused (NotAllowedError) on a healthy track.
+    // Keep the stream and the manual "Tap to show camera" button instead of stopping the camera.
+    void playCurrentCamera(video,isCurrent,error=>{if(cameraErrorReason(error)==="NotAllowedError"){setCameraPlaying(false);return;}fail("play_failed","The preview could not play. Try again or use a mirror.");});
     const frame=(video as HTMLVideoElement&{requestVideoFrameCallback?:(cb:()=>void)=>number}).requestVideoFrameCallback;
     if(typeof frame==="function")frame.call(video,()=>{if(isCurrent())playing();});
   }
@@ -83,7 +85,7 @@ export default function CameraDrape({colors,side,onSide,onPick,onWorse,onCant,on
     }catch(error){
       if(!mounted.current||request!==generation.current)return;
       const reason=cameraErrorReason(error);
-      fail(reason,reason==="NotAllowedError"||reason==="SecurityError"?"Camera access was blocked. Allow it in your browser settings or use a mirror.":reason==="NotFoundError"?"No camera was found. You can still use a mirror.":reason==="NotReadableError"?"The camera is in use by another app. Close it and try again, or use a mirror.":"We could not start the camera. You can still use a mirror.");
+      fail(reason,reason==="NotAllowedError"||reason==="SecurityError"?"Camera access was blocked. Allow it in your browser settings or use a mirror.":reason==="NotFoundError"?"No camera was found. You can still use a mirror.":reason==="NotReadableError"?"The camera could not be read. Closing other apps that may be using it can help; then try again, or use a mirror.":"We could not start the camera. You can still use a mirror.");
     }
   }
   function chooseSide(next:number){if(!Number.isInteger(next)||next<0||next>=colors.length)return;onSide(next);if(telemetry)track("drape_camera_color_switched",{from:side,to:next});}
