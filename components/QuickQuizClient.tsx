@@ -11,6 +11,8 @@ import { readStoredJson,safeStorage } from "@/lib/safeStorage";
 import { isShortQuickTap,isSyntheticQuickTouchClick,type QuickTouchPoint,type QuickTouchHandled } from "@/lib/quickQuizTouch";
 import ResultProductPicks from "./ResultProductPicks";
 import ResultShopPaths from "./ResultShopPaths";
+import FriendLoop from "./FriendLoop";
+import { friendResume,friendQuizStarted,friendQuizCompleted } from "@/lib/friendCompare";
 import styles from "./QuickQuizClient.module.css";
 const MOODS:ColorMoodId[]=["soft","bright","deep","warm","cool"];
 export default function QuickQuizClient({detail=false,retake=false,showResult=false,startQuestions=false}:{detail?:boolean;retake?:boolean;showResult?:boolean;startQuestions?:boolean}){
@@ -38,7 +40,7 @@ export default function QuickQuizClient({detail=false,retake=false,showResult=fa
       if(prefs.source==="mood")clearDiscoveryPreferences();
       setQuiz(initialQuickState());setChosenMood(null);setFeedback(null);setQuizStarted(startQuestions);
     }else{
-      const routed=quickRouteState(existing,saved,showResult,false);
+      const routed=friendResume(quickRouteState(existing,saved,showResult,false),saved);
       setQuiz(routed);setQuizStarted(startQuestions||routed.cursor>0||routed.completed);
       setChosenMood(prefs.mood);setFeedback(prefs.feedback);
     }
@@ -58,12 +60,14 @@ export default function QuickQuizClient({detail=false,retake=false,showResult=fa
     const next=answerQuickStateOnce(quiz,choice,lastAnsweredState.current);
     if(next===quiz)return;
     lastAnsweredState.current=quiz;
+    if(quiz.cursor===0)friendQuizStarted();
     setQuiz(next);
     track("quiz_quick_answered",{question:QUIZ_QUESTIONS[QUICK_INDEXES[quiz.cursor]].id,step:quiz.cursor+1,skipped:choice<0});
     if(next.completed){
       safeStorage.setItem(QUICK_RESULT_KEY,JSON.stringify(next));setHasSavedResult(true);
       const mood=startingColorMood(next.picks[6]);setChosenMood(mood);setFeedback(null);
       saveDiscoveryPreferences({mood,feedback:null,likedColors:[],rejectedColors:[],source:"mood"});
+      friendQuizCompleted(mood??"soft");
       track("quiz_quick_completed",{questions:7,answered:next.picks.filter(p=>p!==null&&p>=0).length,result_type:"preference_palette_explorer",result_version:"product_first_v1"});
     }
   }
@@ -149,6 +153,7 @@ export default function QuickQuizClient({detail=false,retake=false,showResult=fa
     <p className={styles.eyebrow}>PALEVIE · YOUR MAKEUP MOOD TO EXPLORE</p>
     <h2 className={styles.resultHeading}>Let's explore <em>{palette.label}.</em></h2>
     <p className={styles.desc}>{chosenMood||suggested?"A starting palette from your style choice.":"An example palette to get you started."} Not a skin-tone diagnosis. Compare products now, or change the mood below.</p>
+    <FriendLoop mood={active}/>
     <details className={`${styles.chosenPalette} ${styles.moodDisclosure}`} open={feedback==="no"?true:undefined}>
       <summary>Change your color mood &amp; view the palette</summary>
       <div className={styles.moodTabs} role="group" aria-label="Choose a makeup color mood">{MOODS.map(key=><button key={key} type="button" className={active===key?styles.moodActive:styles.moodTab} aria-pressed={active===key} onClick={()=>changeMood(key)}>{COLOR_MOODS[key].label}</button>)}</div>

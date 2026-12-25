@@ -47,6 +47,8 @@ function componentHarness(startQuestions=true){
   "@/lib/safeStorage":{readStoredJson:()=>null,safeStorage:{setItem:(...args)=>storage.push(args),removeItem:()=>{}}},
   "./ResultProductPicks":{__esModule:true,default:"result-product-picks"},
   "./ResultShopPaths":{default:"result-shop-paths"},
+  "./FriendLoop":{__esModule:true,default:"friend-loop"},
+  "@/lib/friendCompare":{friendResume:state=>state,friendQuizStarted(){},friendQuizCompleted(){}},
   "./QuickQuizClient.module.css":{__esModule:true,default:styles}
  };
  const file=path.join(root,"components/QuickQuizClient.tsx");
