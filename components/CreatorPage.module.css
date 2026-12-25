@@ -1,4 +1,4 @@
-.page{max-width:596px}
+.page.page{max-width:596px;padding-top:18px}
 .demo{margin:0 0 12px;padding:10px 12px;border:1px dashed #b75687;border-radius:12px;background:#fff0f6;color:#5a254b;font-size:13px;line-height:1.45;text-align:center}
 .header{display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 0 16px;text-align:center;overflow-wrap:anywhere}
 .avatar{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:4px solid var(--creator-accent,#b36b8c);background:#fff;color:#5a254b;font-size:26px;font-weight:750}
