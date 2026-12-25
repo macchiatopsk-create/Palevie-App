@@ -1,0 +1,10 @@
+.card{max-width:520px;margin:0 auto;padding:30px 20px;border:1px solid rgba(81,48,70,.12);border-radius:22px;background:#fffafd;color:#3e293b;text-align:center}
+.eyebrow{font-size:11px;letter-spacing:.14em;font-weight:700;color:#a05e84;margin:0 0 14px}
+.card h1{font-size:clamp(26px,7.4vw,36px);line-height:1.18;letter-spacing:-.03em;margin:0 0 22px}
+.card h1 em{font-style:normal;color:#c2416f}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:0 0 16px}
+.swatches span{height:96px;border-radius:12px}
+.card p{color:#786879;line-height:1.55;font-size:14px;margin:0 0 20px}
+.button{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:14px;background:#ff5c8a;color:#fff;font-weight:700;font-size:16px;text-decoration:none;margin-bottom:14px}
+.button:focus-visible{outline:3px solid #b75687;outline-offset:2px}
+.card small{display:block;font-size:12px;line-height:1.5;color:#786879}

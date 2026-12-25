@@ -42,4 +42,4 @@ export function proxy(request:NextRequest,event:NextFetchEvent){
   return response;
 }
 
-export const config={matcher:["/","/quiz","/shop","/instagram","/camera-guide","/with/:slug","/diagnose","/analyze","/season/:path*","/guides/:path*","/shades/:path*"]};
+export const config={matcher:["/","/quiz","/shop","/instagram","/camera-guide","/with/:slug","/diagnose","/analyze","/m/:mood","/season/:path*","/guides/:path*","/shades/:path*"]};
