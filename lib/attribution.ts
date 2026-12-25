@@ -58,6 +58,6 @@ export function captureAttributionFromLocation():Attribution|null {
 export function trackedOfferHref(offerId:string,visitorId?:string){
   const a=loadAttribution().latest,q=new URLSearchParams();
   if(visitorId)q.set("v",visitorId.slice(0,80));
-  if(a?.source)q.set("utm_source",a.source);if(a?.medium)q.set("utm_medium",a.medium);if(a?.campaign)q.set("utm_campaign",a.campaign);if(a?.creator)q.set("creator",a.creator);if(a?.ref)q.set("ref",a.ref);
+  if(a?.source)q.set("utm_source",a.source);if(a?.medium)q.set("utm_medium",a.medium);if(a?.campaign)q.set("utm_campaign",a.campaign);if(a?.content)q.set("utm_content",a.content);if(a?.creator)q.set("creator",a.creator);if(a?.ref)q.set("ref",a.ref);
   return `/go/${encodeURIComponent(offerId)}${q.size?`?${q}`:""}`;
 }
