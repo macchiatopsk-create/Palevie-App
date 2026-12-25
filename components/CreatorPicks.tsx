@@ -4,6 +4,7 @@ import { getVisitorId, track } from "@/lib/analytics";
 import { loadAttribution } from "@/lib/attribution";
 import { COLOR_MOODS, type ColorMoodId } from "@/lib/colorDiscovery";
 import { picksForMood, type PublicPick } from "@/lib/creators";
+import PaleviePicks from "./PaleviePicks";
 import styles from "./CreatorPage.module.css";
 
 export default function CreatorPicks({ slug, name, mood, demo, disclosure, picks, fallbackPickIds }: {
@@ -19,7 +20,7 @@ export default function CreatorPicks({ slug, name, mood, demo, disclosure, picks
   }, []);
   const shown = picksForMood(picks, mood, fallbackPickIds);
   const label = COLOR_MOODS[mood].label;
-  return <section className={styles.picks} aria-label={`${name}’s picks`}>
+  return <><section className={styles.picks} aria-label={`${name}’s picks`}>
     <h3>{shown.fallback ? `${name}’s picks` : `${name}’s picks for ${label}`}</h3>
     {shown.fallback && <p className={styles.fallback}>No pick made just for {label} yet. Here are some favorites.</p>}
     <p className={styles.disclosure}>{disclosure}</p>
@@ -32,5 +33,7 @@ export default function CreatorPicks({ slug, name, mood, demo, disclosure, picks
         View at {pick.networkLabel} <span aria-hidden="true">↗</span>
       </a>
     </li>)}</ul>
-  </section>;
+  </section>
+    <PaleviePicks slug={slug} name={name} mood={mood} query={query} creatorPicks={picks} />
+  </>;
 }
