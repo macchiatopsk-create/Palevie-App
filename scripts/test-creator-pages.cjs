@@ -179,7 +179,11 @@ const AGENT = "Mozilla/5.0 (Linux; Android 15) Chrome/135 Mobile Safari/537.36";
     const { paleviePicksFor } = rt.load("lib/creatorShopping.ts");
     const { catalogProducts } = rt.load("data/products.ts");
     const { verifiedAmazonOffer } = rt.load("lib/shopEligibility.ts");
+    // The catalog has few verified product families, so a creator can already cover all of them.
+    const everything = catalogProducts.map(p => ({ brand: p.brand, title: p.name.split(" · ")[0] }));
     for (const mood of lib.MOOD_IDS) {
+      assert(paleviePicksFor(catalogProducts, mood, demo.picks).length > 0, `the example page shows ours for ${mood}`);
+      assert.equal(paleviePicksFor(catalogProducts, mood, everything).length, 0);
       const all = paleviePicksFor(catalogProducts, mood, []);
       assert(all.length > 0 && all.length <= 3, mood);
       for (const { product } of all) {
@@ -199,6 +203,7 @@ const AGENT = "Mozilla/5.0 (Linux; Android 15) Chrome/135 Mobile Safari/537.36";
     assert(ours.includes("Chosen by Palevie, not by {name}. As an Amazon Associate, Palevie earns from qualifying purchases."));
     assert(ours.indexOf("As an Amazon Associate") < ours.indexOf("<ul>"));
     assert(ours.includes('rel="sponsored nofollow noopener noreferrer"'));
+    assert(!ours.includes("return null") && ours.includes('href="/shades"'), "the link to our shade pages stays when no product is left");
     assert(ours.includes('params.set("creator", slug)'));
     assert(source("app/go/[offerId]/route.ts").includes('"creator"'));
   });

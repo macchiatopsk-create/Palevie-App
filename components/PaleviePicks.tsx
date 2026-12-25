@@ -1,5 +1,6 @@
 "use client";
 import { useMemo } from "react";
+import Link from "next/link";
 import { catalogProducts } from "@/data/products";
 import { track } from "@/lib/analytics";
 import { COLOR_MOODS, type ColorMoodId } from "@/lib/colorDiscovery";
@@ -13,12 +14,11 @@ export default function PaleviePicks({ slug, name, mood, query, creatorPicks }: 
   slug: string; name: string; mood: ColorMoodId; query: string; creatorPicks: PublicPick[];
 }) {
   const picks = useMemo(() => paleviePicksFor(catalogProducts, mood, creatorPicks), [mood, creatorPicks]);
-  if (!picks.length) return null;
   const params = new URLSearchParams(query);
   params.set("creator", slug);
   return <section className={`${styles.picks} ${styles.palevie}`} aria-label="Palevie’s picks">
     <h3>More from Palevie</h3>
-    <p className={styles.disclosure}>Chosen by Palevie, not by {name}. As an Amazon Associate, Palevie earns from qualifying purchases.</p>
+    {picks.length > 0 && <><p className={styles.disclosure}>Chosen by Palevie, not by {name}. As an Amazon Associate, Palevie earns from qualifying purchases.</p>
     <ul>{picks.map(({ product, details }) => {
       const offer = verifiedAmazonOffer(product)!;
       return <li key={product.id}>
@@ -30,6 +30,7 @@ export default function PaleviePicks({ slug, name, mood, query, creatorPicks }: 
           Check shade &amp; price on Amazon <span aria-hidden="true">↗</span>
         </a>
       </li>;
-    })}</ul>
+    })}</ul></>}
+    <Link className={styles.browse} href="/shades" onClick={() => track("discovery_shop_clicked", { surface: "creator_page_palevie", creator: slug, mood })}>See if a shade is warm or cool on Palevie <span aria-hidden="true">→</span></Link>
   </section>;
 }

@@ -47,7 +47,8 @@ then their picks with their own links.
 
 Below the creator's picks the page shows "More from Palevie": up to 3 catalog products near the
 quiz mood, with Palevie's own Amazon links and their own disclosure. A product the creator
-already recommends (same brand and product name) is left out. Nothing to fill in per creator.
+already recommends (same brand and product name) is left out; if none is left, only the link to
+our shade pages shows. Nothing to fill in per creator.
 Clicks go through `/go/<offer>` with `creator = <slug>` and surface `creator_page_palevie`.
 
 ## Counting
