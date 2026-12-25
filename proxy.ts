@@ -2,7 +2,7 @@ import {randomUUID} from "node:crypto";
 import {NextResponse,type NextFetchEvent,type NextRequest} from "next/server";
 import {getSupabaseAdmin} from "@/lib/server/supabaseAdmin";
 import {
-  requestEvidence,isDocumentVisit,safeReferrerHostname,safeVisitPath,serverVisitAttribution,
+  creatorFromPath,requestEvidence,isDocumentVisit,safeReferrerHostname,safeVisitPath,serverVisitAttribution,
   validServerVisitId,SERVER_VISIT_COOKIE,SERVER_VISIT_EVENT,SERVER_VISIT_VERSION
 } from "@/lib/server/serverVisitAnalytics";
 
@@ -22,12 +22,13 @@ export function proxy(request:NextRequest,event:NextFetchEvent){
       path:"/",maxAge:60*60*24*30
     });
   }
+  const creator=creatorFromPath(request.nextUrl.pathname),utm=serverVisitAttribution(request.nextUrl.searchParams);
   const props={
     capture:SERVER_VISIT_VERSION,
     request_evidence:requestEvidence(request.headers),
     is_test:request.nextUrl.searchParams.get("utm_source")==="internal"&&request.nextUrl.searchParams.get("utm_medium")==="test",
     path:safeVisitPath(request.nextUrl.pathname,request.nextUrl.searchParams),
-    attribution:{latest:serverVisitAttribution(request.nextUrl.searchParams)},
+    attribution:{latest:creator?{...utm,creator}:utm},
     referrer_hostname:safeReferrerHostname(request.headers.get("referer"),request.nextUrl.hostname)
   };
   event.waitUntil((async()=>{
@@ -41,4 +42,4 @@ export function proxy(request:NextRequest,event:NextFetchEvent){
   return response;
 }
 
-export const config={matcher:["/","/quiz","/shop","/instagram","/camera-guide","/diagnose","/analyze","/season/:path*","/guides/:path*","/shades/:path*"]};
+export const config={matcher:["/","/quiz","/shop","/instagram","/camera-guide","/with/:slug","/diagnose","/analyze","/season/:path*","/guides/:path*","/shades/:path*"]};

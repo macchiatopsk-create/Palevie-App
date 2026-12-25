@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
     return [
       {source:"/:path*",headers:securityHeaders},
       {source:"/go/:path*",headers:[{key:"Referrer-Policy",value:"no-referrer"}]},
+      // A creator's affiliate program must be able to see which site sent the click.
+      {source:"/go/with/:path*",headers:[{key:"Referrer-Policy",value:"strict-origin-when-cross-origin"}]},
       // Applied to the worker response, NOT the quiz page. No external origins or
       // eval-JS allowed; WebAssembly execution is required for face localization.
       {source:"/drape-tools/guide-worker.js",headers:[
