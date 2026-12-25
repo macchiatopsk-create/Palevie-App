@@ -167,6 +167,8 @@ const AGENT = "Mozilla/5.0 (Linux; Android 15) Chrome/135 Mobile Safari/537.36";
     assert(quick.includes('if(!resultSlot)router.replace("/quiz?retake=1&start=questions"'));
     assert(quick.includes("feedback!==\"no\"&&!resultSlot&&<ResultShopPaths mood={active}/>"));
     assert(quick.includes("(resultSlot?resultSlot(active):<ResultProductPicks mood={active}/>)"));
+    // A creator page keeps its visitors: no Palevie share block there.
+    assert(quick.includes("{!resultSlot&&<FriendLoop mood={active}/>}"));
     assert(!source("components/QuizHub.tsx").includes("resultSlot"));
     assert(!source("app/quiz/page.tsx").includes("resultSlot"));
     for (const file of ["components/CreatorPage.tsx", "components/CreatorPicks.tsx"])
