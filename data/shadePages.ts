@@ -4,6 +4,10 @@
  * when two pages share wording, and checks each color statement below against
  * the recorded swatch values (temperature, alternatives and visible traits).
  */
+import { blushShadePages } from "./shadePagesBlush";
+import { glossShadePages } from "./shadePagesGloss";
+import { lipOilShadePages } from "./shadePagesLipOil";
+
 export type ShadeTemperature = "cool" | "neutral" | "warm";
 export type ShadeTrait = "lighter" | "deeper" | "brighter" | "softer" | "pinker" | "peachier";
 export type ShadeAlternative = {
@@ -31,6 +35,8 @@ export type ShadePage = {
   detailHeading: string;
   detail: string[];
   method: string[];
+  /** Adds the shared paragraph about what a swatch cannot show, so `method` holds only page-specific facts. */
+  sharedLimits?: true;
   suits: string;
   skip: string;
   alternatives: ShadeAlternative[];
@@ -40,7 +46,7 @@ export type ShadePage = {
   related: [string, string];
 };
 
-export const shadePages: ShadePage[] = [
+const firstShadePages: ShadePage[] = [
   {
     slug: "rare-beauty-soft-pinch-joy",
     type: "single",
@@ -198,6 +204,8 @@ export const shadePages: ShadePage[] = [
     related: ["rare-beauty-soft-pinch-hope", "maybelline-lifter-gloss-ice-vs-reef"],
   },
 ];
+
+export const shadePages: ShadePage[] = [...firstShadePages, ...blushShadePages, ...glossShadePages, ...lipOilShadePages];
 
 export function shadePage(slug: string): ShadePage | undefined {
   return shadePages.find(page => page.slug === slug);

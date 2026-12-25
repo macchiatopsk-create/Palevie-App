@@ -38,14 +38,16 @@ let checks=0;async function test(name,fn){await fn();checks++;console.log('PASS 
  const route=load('app/shades/[slug]/page.tsx'),html=new Map();
  for(const page of shadePages)html.set(page.slug,renderToStaticMarkup(await route.default({params:Promise.resolve({slug:page.slug})})));
 
- await test('five static pages: two single, two comparisons, one season; unknown slugs 404',async()=>{
+ await test('static pages with unique slugs and the right number of swatches; unknown slugs 404',async()=>{
   assert.equal(route.dynamicParams,false);assert.equal(route.generateStaticParams().length,shadePages.length);
-  same(['single','versus','season'].map(t=>shadePages.filter(p=>p.type===t).length),[2,2,1]);
+  for(const p of shadePages){assert(p.type==='single'?p.shades.length===1:p.type==='versus'?p.shades.length===2:p.shades.length>=3,p.slug);assert.equal(new Set(p.shades).size,p.shades.length,p.slug);assert(/^[a-z0-9-]+$/.test(p.slug));}
   assert.equal(new Set(shadePages.map(p=>p.slug)).size,shadePages.length);
   await assert.rejects(route.default({params:Promise.resolve({slug:'nope'})}),/NOT_FOUND/);
  });
  await test('only measured swatches are shown or suggested; clear and estimated colours never',()=>{
   for(const page of shadePages)for(const id of [...page.shades,...page.alternatives.map(a=>a.id),page.buy.productId])assert(lib.isMeasuredShade(lib.measuredShade(id)),id);
+  // Two oils carry the same recorded value; neither gets a page until its source is re-read.
+  for(const page of shadePages)for(const id of page.shades)assert(!['elf-oil-08','elf-oil-10'].includes(id),page.slug);
   assert.throws(()=>lib.measuredShade('elf-oil-07'),/No measured swatch/);
   for(const group of ['blush','lip'])for(const p of lib.measuredShades(group))assert(['brand-digital','brand-photo'].includes(load('lib/shadeEvidence.ts').shadeEvidence(p)));
  });
@@ -71,14 +73,14 @@ let checks=0;async function test(name,fn){await fn();checks++;console.log('PASS 
    }
   }
  });
- await test('season links point to a real season with a near colour; season picks match its blush guide',()=>{
+ await test('season links point to a real season with a near colour; season picks match its guide',()=>{
   for(const page of shadePages){
    const tone=seasons.seasonPageData(seasons.toneIdFromSlug(page.season.slug));
    assert.equal(tone.tone.name,page.season.name);
    const colors=[...tone.tone.colors.slice(0,8),...tone.detail.best.map(c=>c.hex)];
    assert(page.shades.some(id=>colors.some(hex=>distance(hex,lib.measuredShade(id).colorHex)<=6)),page.slug);
    if(page.type==='season'){
-    const best=load('lib/categoryGuides.ts').categoryGuide(page.season.slug,'blush').best;
+    const best=load('lib/categoryGuides.ts').categoryGuide(page.season.slug,lib.shadeGroup(lib.measuredShade(page.shades[0]))==='blush'?'blush':'lipstick').best;
     for(const id of page.shades)assert(best.some(c=>distance(c.hex,lib.measuredShade(id).colorHex)<=6),id);
    }
   }
@@ -89,9 +91,15 @@ let checks=0;async function test(name,fn){await fn();checks++;console.log('PASS 
    assert.equal(links.length,1,page.slug);
    const product=lib.measuredShade(page.buy.productId),offer=shop.wishlistOffer(product);
    assert(page.shades.includes(product.id));assert.equal(links[0],`href="/go/${offer.id}"`);
-   assert(shop.verifiedAmazonOffer(product),'verified Amazon offer');assert.notEqual(offer.exactShade,true);
+   if(!shop.verifiedAmazonOffer(product)){
+    // No reviewed Amazon offer on any shade of the page: a plain, non-affiliate store link.
+    assert(page.shades.every(id=>!shop.verifiedAmazonOffer(lib.measuredShade(id))),page.slug+' prefers Amazon');
+    assert.equal(offer.retailer,'official');assert(!body.includes('Amazon Associate')&&!body.includes('sponsored'),page.slug);
+    assert(!/amazon/i.test(page.buy.label+page.buy.note),page.slug);continue;
+   }
+   assert.notEqual(offer.exactShade,true);
    assert(page.buy.label.startsWith('Choose ')&&page.buy.label.endsWith(' on Amazon'));
-   for(const id of page.shades)if(page.type!=='season')assert(page.buy.label.includes(lib.shadeName(lib.measuredShade(id))),page.slug);
+   if(page.type!=='season')assert(page.shades.filter(id=>shop.verifiedAmazonOffer(lib.measuredShade(id))).every(id=>page.buy.label.includes(lib.shadeName(lib.measuredShade(id)))),page.slug);
    assert(body.includes('As an Amazon Associate, Palevie earns from qualifying purchases.'));assert(body.includes('rel="nofollow sponsored'));
   }
  });
@@ -103,7 +111,9 @@ let checks=0;async function test(name,fn){await fn();checks++;console.log('PASS 
    assert(body.includes(`href="/season/${page.season.slug}"`));
    assert.equal(page.related.length,2);for(const slug of page.related){assert.notEqual(slug,page.slug);assert(body.includes(`href="/shades/${slug}"`),slug);}
    for(const id of page.shades)assert(body.includes(lib.swatchSource(lib.measuredShade(id)).replace(/&/g,'&amp;')),'source link '+id);
-   const method=page.method.join(' ');assert(/finish|texture/i.test(method)&&/skin|complexion|cheeks|face|lip/i.test(method)&&/screen|display|face/i.test(method),page.slug+' limits');
+   const method=page.method.join(' ');assert(page.method.length>=1&&page.method.every(t=>t.length>40),page.slug);
+   assert(page.sharedLimits||/finish|texture/i.test(method)&&/skin|complexion|cheeks|face|lip/i.test(method)&&/screen|display|face/i.test(method),page.slug+' limits');
+   assert.equal(body.includes('A flat swatch cannot show finish'),Boolean(page.sharedLimits));
    assert(!/we tested|we tried|is proven|guaranteed|your season is|\$\d|stars?\b|reviewers/i.test(body),page.slug);
   }
  });
@@ -133,7 +143,7 @@ let checks=0;async function test(name,fn){await fn();checks++;console.log('PASS 
   assert.equal(titles.size,shadePages.length);assert.equal(descriptions.size,shadePages.length);
   const Links=load('components/ShadeLinks.tsx').default,all=renderToStaticMarkup(React.createElement(Links,{}));
   for(const page of shadePages){assert(all.includes(`href="/shades/${page.slug}"`));assert(renderToStaticMarkup(React.createElement(Links,{season:page.season.slug})).includes(page.slug));}
-  assert.equal(renderToStaticMarkup(React.createElement(Links,{season:'deep-winter'})),'');
+  for(const slug of seasons.seasonSlugs)if(!shadePages.some(p=>p.season.slug===slug))assert.equal(renderToStaticMarkup(React.createElement(Links,{season:slug})),'');
   for(const file of ['app/guides/page.tsx','app/season/[slug]/page.tsx','app/season/[slug]/[category]/page.tsx'])assert(read(file).includes('<ShadeLinks'),file);
  });
  await test('clicks carry utm_content and the page slug; visits to /shades are counted',()=>{

@@ -88,6 +88,7 @@ export default async function ShadePageRoute({ params }: Params) {
 
     <h2>How the color was read</h2>
     {page.method.map(text => <p key={text}>{text}</p>)}
+    {page.sharedLimits && <p data-notice>A flat swatch cannot show finish or sheerness, how much you apply, or how the color settles on your skin. Your screen shifts it too, especially with night mode on.</p>}
 
     <nav className={styles.links} aria-label="Related pages">
       <Link href="/quiz?start=questions">Take the 7-question color mood quiz →</Link>
