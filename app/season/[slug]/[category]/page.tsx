@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ShadeLinks from "@/components/ShadeLinks";
 import { notFound } from "next/navigation";
 import { categoryGuide, isLaunchGuide, launchGuideParams, type GuideCategory } from "@/lib/categoryGuides";
 import { seasonPageData, toneIdFromSlug } from "@/lib/seasonPages";
@@ -59,6 +60,7 @@ export default async function CategoryPage({ params }: Params) {
       <div className="h2-cardhead"><b>Questions about {tone.name} {guide.label.toLowerCase()}</b></div>
       {guide.faqs.map(faq => <div key={faq.q} className="sea-faq-row"><b>{faq.q}</b><p>{faq.a}</p></div>)}
     </section>
+    <ShadeLinks season={slug} />
     <section className="h2-card">
       <div className="h2-cardhead"><b>Compare nearby color directions</b></div>
       <div className="guide-related">{guide.related.map(item => <div key={item.href}><Link href={item.href}>{item.label}</Link><p>{item.reason}</p></div>)}</div>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import ShadeLinks from "@/components/ShadeLinks";
 import { notFound } from "next/navigation";
 import { seasonSlugs, toneIdFromSlug, seasonPageData, toneSlug } from "@/lib/seasonPages";
 import { toneProfiles } from "@/lib/palettes";
@@ -89,6 +90,7 @@ export default async function SeasonPage({ params }: { params: Promise<{ slug: s
       <div className="h2-cardhead"><b>Questions about {tone.name}</b></div>
       {faq.map(f => <div key={f.q} className="sea-faq-row"><b>{f.q}</b><p>{f.a}</p></div>)}
     </section>
+    <ShadeLinks season={slug} />
     <section className="h2-card">
       <div className="h2-cardhead"><b>{tone.name} beauty guides</b></div>
       <div className="sea-links">

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { seasonSlugs } from "@/lib/seasonPages";
 import { launchGuideParams } from "@/lib/categoryGuides";
+import { shadePages } from "@/data/shadePages";
 import { colorGuides, guidePath, GUIDE_ORIGIN, GUIDE_UPDATED } from "@/lib/colorGuides";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -21,5 +22,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const guides = ["/guides", ...colorGuides.map(guide => guidePath(guide.slug))].map(path => ({
     url: `${GUIDE_ORIGIN}${path}`, lastModified: GUIDE_UPDATED,
   }));
-  return [...core, ...seasons, ...makeupGuides, ...nailPages, ...guides];
+  const shades = ["/shades", ...shadePages.map(page => `/shades/${page.slug}`)].map(path => ({ url: `${GUIDE_ORIGIN}${path}` }));
+  return [...core, ...seasons, ...makeupGuides, ...nailPages, ...guides, ...shades];
 }

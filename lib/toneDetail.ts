@@ -104,7 +104,7 @@ export const toneDetails: Record<string, ToneDetail> = {
   "winter-deep": {
     traits: ["Cool", "Deep", "Dramatic"],
     blurb: "Deep Winter suits intense, cool shades with strong depth and contrast that create a striking, refined look. Choose rich jewel tones and icy brights, and avoid dusty or warm earthy colors that soften your natural clarity.",
-    best: pair(["#311736", "#045A4B", "#0D348C", "#A90624", "#F46BA1"], ["Blackberry", "Emerald", "Sapphire", "True Red", "Icy Pink"]),
+    best: pair(["#311736", "#045A4B", "#0D348C", "#A90624", "#F46BA1"], ["Blackberry", "Emerald", "Sapphire", "True Red", "Vivid Pink"]),
     avoid: pair(["#C0855D", "#E17133", "#C68826", "#826B3F", "#D0A994"], ["Camel", "Orange", "Mustard", "Warm Olive", "Beige"]),
     makeup: "Rich, cool, and defined is key. Choose berry or wine lips, cool-toned contour, luminous finish, and jewel-toned or charcoal eyes with sharp liner for a bold, sophisticated finish.",
   },
@@ -125,7 +125,7 @@ export const toneDetails: Record<string, ToneDetail> = {
   "winter-vivid": {
     traits: ["Cool", "Deep", "Maximum saturation"],
     blurb: "Vivid Winter suits cool, deep, jewel-toned shades with striking clarity and contrast. Choose saturated cool colors, icy accents, and sharp contrast — and avoid dusty, warm, muted, or faded tones that weaken your vivid presence.",
-    best: pair(["#DA0A64", "#910827", "#0431A0", "#037157", "#F687AB"], ["Fuchsia", "Ruby", "Cobalt", "Emerald", "Icy Pink"]),
+    best: pair(["#DA0A64", "#910827", "#0431A0", "#037157", "#F687AB"], ["Fuchsia", "Ruby", "Cobalt", "Emerald", "Rose Pink"]),
     avoid: pair(["#CDAB9F", "#B98C64", "#6A6751", "#C76044", "#AC8981"], ["Dusty Beige", "Warm Camel", "Muted Olive", "Rust", "Soft Taupe"]),
     makeup: "Bold, clear, and high-contrast is key. Choose cool berry or cherry lips, crisp eyeliner, luminous skin, and jewel-toned accents for a bright, refined finish.",
   },

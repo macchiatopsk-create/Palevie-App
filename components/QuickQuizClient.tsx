@@ -1,5 +1,5 @@
 "use client";
-import { useEffect,useRef,useState,type TouchEvent,type MouseEvent } from "react";
+import { useEffect,useRef,useState,type ReactNode,type TouchEvent,type MouseEvent } from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import { QUIZ_QUESTIONS } from "@/lib/quiz";
@@ -11,9 +11,13 @@ import { readStoredJson,safeStorage } from "@/lib/safeStorage";
 import { isShortQuickTap,isSyntheticQuickTouchClick,type QuickTouchPoint,type QuickTouchHandled } from "@/lib/quickQuizTouch";
 import ResultProductPicks from "./ResultProductPicks";
 import ResultShopPaths from "./ResultShopPaths";
+import FriendLoop from "./FriendLoop";
+import { friendResume,friendQuizStarted,friendQuizCompleted } from "@/lib/friendCompare";
 import styles from "./QuickQuizClient.module.css";
 const MOODS:ColorMoodId[]=["soft","bright","deep","warm","cool"];
-export default function QuickQuizClient({detail=false,retake=false,showResult=false,startQuestions=false}:{detail?:boolean;retake?:boolean;showResult?:boolean;startQuestions?:boolean}){
+// resultSlot: set by a host page other than /quiz. It replaces our own picks, and the
+// quiz then stays on that page (no /quiz redirect or saved-result link).
+export default function QuickQuizClient({detail=false,retake=false,showResult=false,startQuestions=false,resultSlot}:{detail?:boolean;retake?:boolean;showResult?:boolean;startQuestions?:boolean;resultSlot?:(mood:ColorMoodId)=>ReactNode}){
   const router=useRouter();
   const [quiz,setQuiz]=useState(initialQuickState),[ready,setReady]=useState(false);
   const [chosenMood,setChosenMood]=useState<ColorMoodId|null>(null);
@@ -38,7 +42,7 @@ export default function QuickQuizClient({detail=false,retake=false,showResult=fa
       if(prefs.source==="mood")clearDiscoveryPreferences();
       setQuiz(initialQuickState());setChosenMood(null);setFeedback(null);setQuizStarted(startQuestions);
     }else{
-      const routed=quickRouteState(existing,saved,showResult,false);
+      const routed=friendResume(quickRouteState(existing,saved,showResult,false),saved);
       setQuiz(routed);setQuizStarted(startQuestions||routed.cursor>0||routed.completed);
       setChosenMood(prefs.mood);setFeedback(prefs.feedback);
     }
@@ -58,12 +62,14 @@ export default function QuickQuizClient({detail=false,retake=false,showResult=fa
     const next=answerQuickStateOnce(quiz,choice,lastAnsweredState.current);
     if(next===quiz)return;
     lastAnsweredState.current=quiz;
+    if(quiz.cursor===0)friendQuizStarted();
     setQuiz(next);
     track("quiz_quick_answered",{question:QUIZ_QUESTIONS[QUICK_INDEXES[quiz.cursor]].id,step:quiz.cursor+1,skipped:choice<0});
     if(next.completed){
       safeStorage.setItem(QUICK_RESULT_KEY,JSON.stringify(next));setHasSavedResult(true);
       const mood=startingColorMood(next.picks[6]);setChosenMood(mood);setFeedback(null);
       saveDiscoveryPreferences({mood,feedback:null,likedColors:[],rejectedColors:[],source:"mood"});
+      friendQuizCompleted(mood??"soft");
       track("quiz_quick_completed",{questions:7,answered:next.picks.filter(p=>p!==null&&p>=0).length,result_type:"preference_palette_explorer",result_version:"product_first_v1"});
     }
   }
@@ -92,7 +98,7 @@ export default function QuickQuizClient({detail=false,retake=false,showResult=fa
     if(loadDiscoveryPreferences().source==="mood")clearDiscoveryPreferences();
     safeStorage.removeItem(QUICK_KEY);
     lastAnsweredState.current=null;track("quiz_quick_restarted",{entry:"visible_retake"});
-    router.replace("/quiz?retake=1&start=questions",{scroll:false});
+    if(!resultSlot)router.replace("/quiz?retake=1&start=questions",{scroll:false});
     window.scrollTo({top:0,behavior:"smooth"});
   }
   const suggested=startingColorMood(quiz.picks[6]),active=chosenMood??suggested??"soft",palette=COLOR_MOODS[active];
@@ -149,6 +155,7 @@ export default function QuickQuizClient({detail=false,retake=false,showResult=fa
     <p className={styles.eyebrow}>PALEVIE · YOUR MAKEUP MOOD TO EXPLORE</p>
     <h2 className={styles.resultHeading}>Let's explore <em>{palette.label}.</em></h2>
     <p className={styles.desc}>{chosenMood||suggested?"A starting palette from your style choice.":"An example palette to get you started."} Not a skin-tone diagnosis. Compare products now, or change the mood below.</p>
+    {!resultSlot&&<FriendLoop mood={active}/>}
     <details className={`${styles.chosenPalette} ${styles.moodDisclosure}`} open={feedback==="no"?true:undefined}>
       <summary>Change your color mood &amp; view the palette</summary>
       <div className={styles.moodTabs} role="group" aria-label="Choose a makeup color mood">{MOODS.map(key=><button key={key} type="button" className={active===key?styles.moodActive:styles.moodTab} aria-pressed={active===key} onClick={()=>changeMood(key)}>{COLOR_MOODS[key].label}</button>)}</div>
@@ -157,8 +164,8 @@ export default function QuickQuizClient({detail=false,retake=false,showResult=fa
         {feedback==="no"&&<small>We won't use this mood for recommendations. Choose another mood or try guided comparisons.</small>}{feedback==="unsure"&&<small>You can compare colors beside your face, or browse Shop without finishing draping.</small>}
       </div>
     </details>
-    {feedback!=="no"&&<ResultShopPaths mood={active}/>}
-    {feedback!=="no"?<ResultProductPicks mood={active}/>:<p className={styles.desc}>No product picks from this mood. Choose another color mood above, or <Link href="/shop">browse the full Shop</Link>.</p>}
+    {feedback!=="no"&&!resultSlot&&<ResultShopPaths mood={active}/>}
+    {feedback!=="no"?(resultSlot?resultSlot(active):<ResultProductPicks mood={active}/>):<p className={styles.desc}>No product picks from this mood. Choose another color mood above, or <Link href="/shop">browse the full Shop</Link>.</p>}
     <div className={styles.scanFirst}>
       <p>Optional: compare colors beside your face.</p>
       <Link className={styles.scanPrimary} href="/quiz?mode=draping&method=camera"
@@ -246,7 +253,7 @@ export default function QuickQuizClient({detail=false,retake=false,showResult=fa
     <div className={styles.options}>{question.options.map((option,index)=><button type="button" className={styles.option} key={option.label} onTouchStart={onAnswerTouchStart} onTouchEnd={e=>onAnswerTouchEnd(e,index)} onTouchCancel={()=>{answerTouchStart.current=null;}} onClick={e=>onAnswerClick(e,index)}>{(option.hex||option.tone)&&<span className={styles.swatch} style={{backgroundColor:option.hex||option.tone}} aria-hidden="true"/>}<span>{option.label}</span><span className={styles.arrow} aria-hidden="true">→</span></button>)}</div>
     <button className={styles.skip} type="button" onTouchStart={onAnswerTouchStart} onTouchEnd={e=>onAnswerTouchEnd(e,-1)} onTouchCancel={()=>{answerTouchStart.current=null;}} onClick={e=>onAnswerClick(e,-1)}>Not sure? Skip this one</button>
     {quiz.cursor>0&&<button className={styles.back} type="button" onClick={()=>{lastAnsweredState.current=null;setQuiz(previousQuickState(quiz));}}>← Previous question</button>}
-    {hasSavedResult&&<Link href="/quiz?view=result" className={styles.savedResultLink}>View previous quiz result →</Link>}
+    {hasSavedResult&&!resultSlot&&<Link href="/quiz?view=result" className={styles.savedResultLink}>View previous quiz result →</Link>}
     <p className={styles.footer}>Free · 7 questions · No signup</p>
   </section>;
 }
