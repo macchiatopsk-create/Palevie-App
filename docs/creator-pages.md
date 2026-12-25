@@ -43,6 +43,13 @@ then their picks with their own links.
 - Check that each affiliate program the creator uses allows their links on this site,
   and what the creator has to register, before publishing their page.
 
+## Palevie's own picks
+
+Below the creator's picks the page shows "More from Palevie": up to 3 catalog products near the
+quiz mood, with Palevie's own Amazon links and their own disclosure. A product the creator
+already recommends (same brand and product name) is left out. Nothing to fill in per creator.
+Clicks go through `/go/<offer>` with `creator = <slug>` and surface `creator_page_palevie`.
+
 ## Counting
 
 Visits, quiz starts (`quiz_intro_started`), completions (`quiz_quick_completed`) and clicks

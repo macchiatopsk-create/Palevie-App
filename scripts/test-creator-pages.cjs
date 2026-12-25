@@ -162,7 +162,7 @@ const AGENT = "Mozilla/5.0 (Linux; Android 15) Chrome/135 Mobile Safari/537.36";
     const sitemap = rt.load("app/sitemap.ts").default();
     assert(!sitemap.some(entry => entry.url.includes("/with")));
   });
-  await check("/quiz is unchanged without the slot, and creator pages show no Palevie picks", () => {
+  await check("/quiz is unchanged without the slot, and creator pages do not reuse its picks block", () => {
     const quick = source("components/QuickQuizClient.tsx");
     assert(quick.includes('if(!resultSlot)router.replace("/quiz?retake=1&start=questions"'));
     assert(quick.includes("feedback!==\"no\"&&!resultSlot&&<ResultShopPaths mood={active}/>"));
@@ -171,9 +171,36 @@ const AGENT = "Mozilla/5.0 (Linux; Android 15) Chrome/135 Mobile Safari/537.36";
     assert(quick.includes("{!resultSlot&&<FriendLoop mood={active}/>}"));
     assert(!source("components/QuizHub.tsx").includes("resultSlot"));
     assert(!source("app/quiz/page.tsx").includes("resultSlot"));
-    for (const file of ["components/CreatorPage.tsx", "components/CreatorPicks.tsx"])
+    for (const file of ["components/CreatorPage.tsx", "components/CreatorPicks.tsx", "components/PaleviePicks.tsx"])
       assert(!/ResultProductPicks|ResultShopPaths|palevie-20/.test(source(file)), file);
     assert(!/color[- ]season\b(?![^.]*diagnosis)/i.test(source("components/CreatorPage.tsx")));
+  });
+  await check("Palevie's own picks: every mood, verified offers, never the creator's product", () => {
+    const { paleviePicksFor } = rt.load("lib/creatorShopping.ts");
+    const { catalogProducts } = rt.load("data/products.ts");
+    const { verifiedAmazonOffer } = rt.load("lib/shopEligibility.ts");
+    for (const mood of lib.MOOD_IDS) {
+      const all = paleviePicksFor(catalogProducts, mood, []);
+      assert(all.length > 0 && all.length <= 3, mood);
+      for (const { product } of all) {
+        assert(verifiedAmazonOffer(product), product.id);
+        // Recommended by the creator, with or without the brand in the title or a shade after it.
+        const family = product.name.split(" · ")[0];
+        for (const title of [family, `${product.brand} ${family}`, `${family} in my shade`]) {
+          const left = paleviePicksFor(catalogProducts, mood, [{ brand: product.brand.toUpperCase(), title }]);
+          assert(!left.some(p => p.product.brand === product.brand && p.product.name.startsWith(family)), `${mood}: ${title}`);
+        }
+      }
+    }
+  });
+  await check("Palevie's own picks come after the creator's, labelled, and keep the creator in the click", () => {
+    const picks = source("components/CreatorPicks.tsx"), ours = source("components/PaleviePicks.tsx");
+    assert(picks.indexOf("<PaleviePicks") > picks.indexOf("</ul>"));
+    assert(ours.includes("Chosen by Palevie, not by {name}. As an Amazon Associate, Palevie earns from qualifying purchases."));
+    assert(ours.indexOf("As an Amazon Associate") < ours.indexOf("<ul>"));
+    assert(ours.includes('rel="sponsored nofollow noopener noreferrer"'));
+    assert(ours.includes('params.set("creator", slug)'));
+    assert(source("app/go/[offerId]/route.ts").includes('"creator"'));
   });
   console.log("CREATOR_PAGES_PASS checks=" + checks);
 })().catch(error => { console.error(error); process.exitCode = 1; });
