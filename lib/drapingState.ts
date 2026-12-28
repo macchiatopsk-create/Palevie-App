@@ -1,3 +1,4 @@
+export const CAMERA_COMPARISON_URL="/quiz?mode=draping&method=camera";
 export const DRAPE_KEY="palevie-drape-session-v2";
 export const DRAPE_PAIRS=[
   {title:"Peach or rose?",note:"Compare coral and rose beside your face.",colors:[{label:"Peach coral",hex:"#FF957C"},{label:"Cool rose",hex:"#CA6D9A"}]},
