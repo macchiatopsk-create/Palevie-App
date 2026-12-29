@@ -7,7 +7,8 @@ const {megaCatalogProducts,EXISTING_BRAND_FAMILY_PAGES}=rt.load("data/megaCatalo
 const shop=elig.visibleShopProducts(catalog),amazon=elig.visibleAmazonProducts(catalog);
 const tryOn=shop.filter(p=>makeupTryOnArea(p));
 const {verifiedNailShades}=rt.load("data/verifiedSingleShades.ts");
-assert.equal(catalog.length,496+verifiedNailShades.length,"Catalog must include all original records and nail shades");
+const {verifiedFinderProducts}=rt.load("data/verifiedFinderShades.ts");
+assert.equal(catalog.length,496+verifiedNailShades.length+verifiedFinderProducts.length,"Catalog must include all original records, nail shades, and verified finder shades");
 assert.equal(megaCatalogProducts.length,233,"New documented brand variants + skincare");
 assert(shop.filter(p=>p.subcategory!=="nail").length>=400,"At least 400 original browseable Shop items, only with retailer links");
 assert(tryOn.length>=400,"Try On must include at least 400 illustrative previews");

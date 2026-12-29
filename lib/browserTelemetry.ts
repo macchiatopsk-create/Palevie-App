@@ -49,7 +49,7 @@ export const BROWSER_TELEMETRY_SCRIPT = String.raw`(function(){
   }
   function send(name,props,id){
     try{if(name==='visitor_interacted'){if(interacted)return;interacted=true}
-      var attr=capture(),e={id:id||uuid(),name:name,ts:new Date().toISOString(),visitor_id:visitor,props:Object.assign({},props||{},{attribution:attr,path:(props&&props.path)||path(),telemetry_version:'v2',document_id:doc,page_id:activePage,is_test:test,client_automation:automation,browser_family:browser})};
+      var attr=capture(),e={id:id||uuid(),name:name,ts:new Date().toISOString(),visitor_id:visitor,props:name==='shade_match_viewed'?{shade_id:props&&props.shade_id}:Object.assign({},props||{},{attribution:attr,path:(props&&props.path)||path(),telemetry_version:'v2',document_id:doc,page_id:activePage,is_test:test,client_automation:automation,browser_family:browser})};
       if(JSON.stringify(e).length>18000)return;var item={event:e,attempts:0};pending.set(e.id,item);if(pending.size>40)erase(pending.keys().next().value);persist();deliver(item)
     }catch(e){}
   }

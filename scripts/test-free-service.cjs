@@ -31,10 +31,11 @@ const request=(pathname='/api/events',body={},headers={})=>new Request('https://
  await test('actual catalog retains all records and only eligible exact offers surface',()=>{
   const r=runtime(),p=r.load('data/products.ts').catalogProducts,e=r.load('lib/shopEligibility.ts');
   const nails=r.load('data/verifiedSingleShades.ts').verifiedNailShades;
+  const finder=r.load('data/verifiedFinderShades.ts').verifiedFinderProducts;
   const v=e.visibleAmazonProducts(p),shop=e.visibleShopProducts(p);
-  assert.equal(p.filter(product=>product.subcategory!=='nail').length,496);
+  assert.equal(p.filter(product=>product.subcategory!=='nail').length,496+finder.length);
   assert.equal(v.filter(product=>product.subcategory!=='nail').length,168);
-  assert.equal(p.length,496+nails.length);
+  assert.equal(p.length,496+nails.length+finder.length);
   assert.equal(v.length,168+nails.length);
   assert(shop.length>v.length);assert(v.every(x=>e.verifiedAmazonOffer(x)));assert(shop.every(x=>e.shopPurchaseOffers(x).length>0));
   console.log('CATALOG AUDIT: internal='+p.length+' verifiedAmazon='+v.length+' multistore='+shop.length);
