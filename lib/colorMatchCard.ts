@@ -12,37 +12,45 @@ export function colorMatchCard(better: MatchColor[], worse: MatchColor[]): File 
   context.textAlign = "center";
   context.textBaseline = "middle";
 
-  const groups = [better, worse].filter(colors => colors.length);
-  const groupHeight = (colors: MatchColor[]) => Math.ceil(colors.length / 2) * 420;
-  const totalHeight = groups.reduce((sum, colors) => sum + groupHeight(colors), 0) + (groups.length - 1) * 54;
-  let top = (1740 - totalHeight) / 2;
+  const ink = "#49283d";
+  const text = (value: string, y: number, font: string) => {
+    context.fillStyle = ink;
+    context.font = font;
+    context.fillText(value, 540, y);
+  };
+  const ROW = 390, HEADING = 96, GAP = 48;
+  const groups = [
+    { title: "Looked better on me", colors: better },
+    { title: "Looked worse on me", colors: worse },
+  ].filter(group => group.colors.length);
+  const groupHeight = (colors: MatchColor[]) => HEADING + Math.ceil(colors.length / 2) * ROW;
+  const totalHeight = groups.reduce((sum, group) => sum + groupHeight(group.colors), 0) + (groups.length - 1) * GAP;
 
-  groups.forEach((colors, groupIndex) => {
+  text("My colors", 150, "84px Georgia, serif");
+  // Center the groups between the title and the footer.
+  let top = 230 + (1690 - 230 - totalHeight) / 2;
+  groups.forEach(({ title, colors }) => {
+    text(title, top + 40, "bold 46px Georgia, serif");
     colors.forEach(({ label, hex }, index) => {
-      const y = top + Math.floor(index / 2) * 420;
+      const y = top + HEADING + Math.floor(index / 2) * ROW;
       const x = (index % 2 === 0 && index === colors.length - 1) ? 320 : index % 2 === 0 ? 72 : 568;
       context.beginPath();
-      context.roundRect(x, y, 440, 324, 26);
+      context.roundRect(x, y, 440, 296, 26);
       context.fillStyle = hex;
       context.fill();
       context.strokeStyle = "#a48195";
       context.lineWidth = 3;
       context.stroke();
 
-      context.fillStyle = "#49283d";
+      context.fillStyle = ink;
       context.font = "40px Georgia, serif";
-      context.fillText(label, x + 220, y + 373);
+      context.fillText(label, x + 220, y + 340);
     });
-    top += groupHeight(colors) + 54;
-    if (groupIndex < groups.length - 1) {
-      context.fillStyle = "#dec5d2";
-      context.fillRect(72, top - 40, 936, 2);
-    }
+    top += groupHeight(colors) + GAP;
   });
 
-  context.fillStyle = "#49283d";
-  context.font = "46px Georgia, serif";
-  context.fillText("palevie.com", 540, 1760);
+  text("Try it on your face, free", 1748, "42px Georgia, serif");
+  text("palevie.com", 1818, "bold 54px Georgia, serif");
 
   // Keep the file creation synchronous so navigator.share retains the tap's activation.
   const encoded = canvas.toDataURL("image/png").split(",")[1];
