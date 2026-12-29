@@ -127,7 +127,8 @@ function request(body) {
 (async () => {
   await emitterChecks();
   console.log("PASS every camera event is tracked by the real components at runtime");
-  for (const name of cameraEvents) {
+  const resultEvents = ["color_match_result_viewed", "color_match_saved", "color_match_shared"];
+  for (const name of [...cameraEvents, ...resultEvents]) {
     assert.ok(clientSource.includes(`"${name}"`), `${name} must be declared by the client`);
     const response = await routeModule.exports.POST(request({ name, props: { surface: "quiz" } }));
     assert.equal(response.status, 200, `${name} must be accepted`);

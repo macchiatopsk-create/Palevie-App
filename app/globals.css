@@ -707,7 +707,7 @@ body.h2-clean::before,body.h2-clean::after{display:none}
 .h2-scan{display:flex;align-items:center;gap:14px}
 .h2-scan-ic{flex:none;width:48px;height:48px;border-radius:50%;background:#F8CFD3;color:#E8798F;display:grid;place-items:center}
 .h2-scan-tx{flex:1;min-width:0}
-.h2-scan-tx b{display:block;font-size:14px;font-weight:700;letter-spacing:-.01em;color:#3B2B36;white-space:nowrap}
+.h2-scan-tx b{display:block;font-size:14px;font-weight:700;letter-spacing:-.01em;color:#3B2B36}
 .h2-scan-tx small{display:block;font-size:11px;color:#8A7186;line-height:1.5;margin-top:3px}
 .h2-pill{flex:none;background:#F18DA1;color:#fff;border-radius:999px;padding:10px 14px;font-size:11.5px;font-weight:700;box-shadow:var(--shadow-cta);white-space:nowrap}
 

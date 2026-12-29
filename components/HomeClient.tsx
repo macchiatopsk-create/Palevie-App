@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { CAMERA_COMPARISON_URL } from "@/lib/drapingState";
 import Link from "next/link";
 import { loadProfile } from "@/lib/profile";
 import { getToneProfile } from "@/lib/palettes";
@@ -216,14 +217,14 @@ export default function HomeClient() {
         </div>
       </section>
 
-      {/* AI scan */}
-      <Link href="/diagnose" className="h2-card h2-scan">
+      {/* On-device color comparison */}
+      <Link href={CAMERA_COMPARISON_URL} className="h2-card h2-scan">
         <span className="h2-scan-ic">{ICON.scanFace}</span>
         <span className="h2-scan-tx">
-          <b>AI Color Scan</b>
-          <small>Discover your best colors with AI technology.</small>
+          <b>See colors on your face</b>
+          <small>Free, on your device. No photo uploaded.</small>
         </span>
-        <span className="h2-pill">Start Scan ›</span>
+        <span className="h2-pill">Compare ›</span>
       </Link>
 
       {/* palette + list */}

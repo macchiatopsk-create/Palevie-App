@@ -6,7 +6,7 @@ import {MARK} from "./icons";
 import DrapeLiveGuide from "./DrapeLiveGuide";
 import styles from "./CameraDrape.module.css";
 type Color={label:string;hex:string};
-export default function CameraDrape({colors,side,onSide,onPick,onWorse,onCant,onPrev,onUseMirror,telemetry=true,hideGuide=false,canPick=true}:{colors:Color[];side:number;onSide:(next:number)=>void;onPick:(selectedSide?:0|1)=>void;onWorse?:(selectedSide?:0|1)=>void;onCant:()=>void;onPrev?:()=>void;onUseMirror:()=>void;telemetry?:boolean;hideGuide?:boolean;canPick?:boolean}){
+export default function CameraDrape({colors,side,onSide,onPick,onWorse,onCant,onPrev,onUseMirror,onCameraFailure,telemetry=true,hideGuide=false,canPick=true}:{colors:Color[];side:number;onSide:(next:number)=>void;onPick:(selectedSide?:0|1)=>void;onWorse?:(selectedSide?:0|1)=>void;onCant:()=>void;onPrev?:()=>void;onUseMirror:()=>void;onCameraFailure?:()=>void;telemetry?:boolean;hideGuide?:boolean;canPick?:boolean}){
   const videoRef=useRef<HTMLVideoElement>(null),stageRef=useRef<HTMLDivElement>(null),streamRef=useRef<MediaStream|null>(null);
   const mounted=useRef(false),generation=useRef(0),startedStream=useRef<string|null>(null),requesting=useRef(false);
   const permissionTimer=useRef<ReturnType<typeof setTimeout>|null>(null),playTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
@@ -18,7 +18,7 @@ export default function CameraDrape({colors,side,onSide,onPick,onWorse,onCant,on
     generation.current++;requesting.current=false;clearTimers();const stream=streamRef.current;streamRef.current=null;startedStream.current=null;
     stream?.getTracks().forEach(t=>t.stop());if(videoRef.current)videoRef.current.srcObject=null;
   }
-  function fail(reason:string,message:string){stopCamera();if(!mounted.current)return;setCameraPlaying(false);setStatus("error");setErrorText(message);if(telemetry)track("drape_camera_error",{reason});}
+  function fail(reason:string,message:string){stopCamera();if(!mounted.current)return;setCameraPlaying(false);setStatus("error");setErrorText(message);if(telemetry)track("drape_camera_error",{reason});onCameraFailure?.();}
   function rate(action:()=>void){
     if(!cameraPlaying||!canRateCamera(videoRef.current,streamRef.current,document.visibilityState==="visible")){setCameraPlaying(false);return;}
     action();
