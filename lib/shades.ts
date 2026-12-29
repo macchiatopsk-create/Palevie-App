@@ -16,8 +16,16 @@ export function shadeGroup(product: CatalogProduct): "blush" | "lip" {
 }
 /** Older seed records repeat a range shade; keep the range record only. */
 const DUPLICATE_SEEDS = new Set(["rare-pinch-joy", "elf-lipoil-rose"]);
+/** Reference set for the hand-written /shades/[slug] pages; excludes the later finder expansion so their written comparisons remain valid. */
 export function measuredShades(group: "blush" | "lip"): CatalogProduct[] {
-  return catalogProducts.filter(p => isMeasuredShade(p) && shadeGroup(p) === group && !DUPLICATE_SEEDS.has(p.id) && wishlistOffer(p));
+  return catalogProducts.filter(
+    p =>
+      isMeasuredShade(p) &&
+      shadeGroup(p) === group &&
+      !DUPLICATE_SEEDS.has(p.id) &&
+      !p.tags.includes("shade-finder-expansion") &&
+      wishlistOffer(p)
+  );
 }
 export function measuredShade(id: string): CatalogProduct {
   const product = catalogProducts.find(p => p.id === id);
@@ -76,7 +84,13 @@ const nearestTo = (hex: string, pool: CatalogProduct[]) =>
 // Oklab for side-by-side screen swatches. This is an editorial cutoff.
 export const MAX_SHADE_MATCH_DISTANCE = 3;
 
-export const matchCatalog = [...measuredShades("blush"), ...measuredShades("lip")];
+export const matchCatalog = catalogProducts.filter(
+  p =>
+    isMeasuredShade(p) &&
+    ["blush", "lip", "gloss"].includes(p.subcategory) &&
+    !DUPLICATE_SEEDS.has(p.id) &&
+    Boolean(wishlistOffer(p))
+);
 
 export function shadeMatchType(product: CatalogProduct) {
   // The catalog stores lip oils under gloss. The product name identifies them.
@@ -90,6 +104,15 @@ export function closestShadeMatches(shade: CatalogProduct): CatalogProduct[] {
     .filter(({ distance }) => distance <= MAX_SHADE_MATCH_DISTANCE)
     .sort((a, b) => Number(a.product.brand === shade.brand) - Number(b.product.brand === shade.brand))
     .slice(0, 5)
+    .map(({ product }) => product);
+}
+
+/** Nearest shades of the same product type regardless of the close threshold, strictly ordered by Oklab distance. */
+export function nearestShadeMatches(shade: CatalogProduct, limit = 3): CatalogProduct[] {
+  const type = shadeMatchType(shade);
+  const pool = matchCatalog.filter(product => product.id !== shade.id && shadeMatchType(product) === type);
+  return nearestTo(shade.colorHex!, pool)
+    .slice(0, limit)
     .map(({ product }) => product);
 }
 /**

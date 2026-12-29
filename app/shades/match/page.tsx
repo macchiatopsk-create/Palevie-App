@@ -2,7 +2,7 @@ import Link from "next/link";
 import ShadeBuyButton from "@/components/ShadeBuyButton";
 import { shadePages } from "@/data/shadePages";
 import { pageMetadata } from "@/lib/pageMetadata";
-import { closestShadeMatches, matchCatalog, shadeName, visibleTraits, TRAIT_LABELS } from "@/lib/shades";
+import { closestShadeMatches, matchCatalog, nearestShadeMatches, shadeName, visibleTraits, TRAIT_LABELS } from "@/lib/shades";
 import { wishlistOffer } from "@/lib/shopEligibility";
 import MatchPicker, { type ShadeChoice } from "./MatchPicker";
 import shadeStyles from "../shades.module.css";
@@ -36,7 +36,36 @@ export default async function ShadeMatchPage({ searchParams }: { searchParams: P
   const { shade: id } = await searchParams;
   const picked = matchCatalog.find(shade => shade.id === id);
   const matches = picked ? closestShadeMatches(picked) : [];
-  const firstAffiliateId = matches.find(match => wishlistOffer(match)?.retailer === "amazon")?.id;
+  const nearest = picked && matches.length === 0 ? nearestShadeMatches(picked, 3) : [];
+  const displayed = matches.length ? matches : nearest;
+  const firstAffiliateId = displayed.find(match => wishlistOffer(match)?.retailer === "amazon")?.id;
+
+  const renderCards = (items: typeof displayed, isFallback: boolean) => <ul className={styles.matches}>
+    {items.map(match => {
+      const labels = visibleTraits(match.colorHex!, picked!.colorHex!).map(trait => TRAIT_LABELS[trait]);
+      const colorPage = colorPages.get(match.id);
+      const offer = wishlistOffer(match)!;
+      const diffText = labels.length
+        ? `Looks ${labels.join(", ")} than your shade.`
+        : isFallback
+          ? "Noticeably different shade on screen."
+          : "Very subtle color difference on screen.";
+      return <li key={match.id} className={styles.card}>
+        <div className={styles.pair}>
+          <figure><span style={{ background: picked!.colorHex }} aria-hidden="true" /><figcaption>Your shade<br /><b>{shadeName(picked!)}</b></figcaption></figure>
+          <figure><span style={{ background: match.colorHex }} aria-hidden="true" /><figcaption>{match.brand}<br /><b>{shadeName(match)}</b></figcaption></figure>
+        </div>
+        <div className={styles.details}>
+          <b>{match.name.split(" · ")[0]}</b>
+          <p>{diffText}</p>
+          {colorPage && <Link href={`/shades/${colorPage}`}>Read about {shadeName(match)}</Link>}
+          {match.id === firstAffiliateId && <p className={styles.notice}>As an Amazon Associate, Palevie earns from qualifying purchases. Confirm the shade, price and stock on Amazon.</p>}
+          <ShadeBuyButton className={styles.buy} offerId={offer.id} productId={match.id} retailer={offer.retailer} page="match"
+            label={offer.retailer === "amazon" ? `Choose ${shadeName(match)} on Amazon` : `Shop ${shadeName(match)} at the official store`} />
+        </div>
+      </li>;
+    })}
+  </ul>;
 
   return <main className={`${shadeStyles.page} ${styles.matchPage}`}>
     <nav className={shadeStyles.crumbs} aria-label="Breadcrumb"><Link href="/shades">Shade answers</Link><span aria-hidden="true">/</span><span>Shade finder</span></nav>
@@ -51,28 +80,14 @@ export default async function ShadeMatchPage({ searchParams }: { searchParams: P
         <span className={styles.heroChip} style={{ background: picked.colorHex }} aria-hidden="true" />
         <figcaption><b>{shadeName(picked)}</b><span>{picked.brand} · {picked.name.split(" · ")[0]}</span></figcaption>
       </figure>
-      <h2>Closest shades</h2>
-      {matches.length ? <ul className={styles.matches}>
-          {matches.map(match => {
-            const labels = visibleTraits(match.colorHex!, picked.colorHex!).map(trait => TRAIT_LABELS[trait]);
-            const colorPage = colorPages.get(match.id);
-            const offer = wishlistOffer(match)!;
-            return <li key={match.id} className={styles.card}>
-              <div className={styles.pair}>
-                <figure><span style={{ background: picked.colorHex }} aria-hidden="true" /><figcaption>Your shade<br /><b>{shadeName(picked)}</b></figcaption></figure>
-                <figure><span style={{ background: match.colorHex }} aria-hidden="true" /><figcaption>{match.brand}<br /><b>{shadeName(match)}</b></figcaption></figure>
-              </div>
-              <div className={styles.details}>
-                <b>{match.name.split(" · ")[0]}</b>
-                <p>{labels.length ? `Looks ${labels.join(", ")} than your shade.` : "Very subtle color difference on screen."}</p>
-                {colorPage && <Link href={`/shades/${colorPage}`}>Read about {shadeName(match)}</Link>}
-                {match.id === firstAffiliateId && <p className={styles.notice}>As an Amazon Associate, Palevie earns from qualifying purchases. Confirm the shade, price and stock on Amazon.</p>}
-                <ShadeBuyButton className={styles.buy} offerId={offer.id} productId={match.id} retailer={offer.retailer} page="match"
-                  label={offer.retailer === "amazon" ? `Choose ${shadeName(match)} on Amazon` : `Shop ${shadeName(match)} at the official store`} />
-              </div>
-            </li>;
-          })}
-      </ul> : <p>No close match in our list yet</p>}
+      {matches.length ? <>
+        <h2>Closest shades</h2>
+        {renderCards(matches, false)}
+      </> : <>
+        <p>No close match in our list yet.</p>
+        <h2>Nearest in our list, but you can see the difference</h2>
+        {renderCards(nearest, true)}
+      </>}
     </section>}
     {id !== undefined && !picked && <p>That shade is unavailable. Choose a shade from the list below.</p>}
     <MatchPicker choices={choices} selectedId={picked?.id} />

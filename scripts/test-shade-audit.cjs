@@ -9,6 +9,9 @@ const color=rt.load("lib/colorDiscovery.ts"),src=rt.load("lib/shadeEvidence.ts")
 const brandDescriptions=rt.load("data/brandDescribedHues.ts").BRAND_DESCRIBED_HUES;
 const measured=rt.load("data/rareBeautyPixelReferences.ts").RARE_BEAUTY_PIXEL_REFERENCES;
 const meritPhotos=rt.load("data/meritPhotoSwatches.ts").MERIT_PHOTO_SWATCHES;
+const finderMod=rt.load("data/verifiedFinderShades.ts");
+const finderRefs=finderMod.VERIFIED_FINDER_REFS;
+const finderPromoted={...finderMod.VERIFIED_GLOSSIER_CLOUD_PAINT_SWATCHES,...finderMod.VERIFIED_RARE_BOUNCY_SWATCHES};
 const eligible=rt.load("lib/shopEligibility.ts"),studio=fs.readFileSync(path.resolve(__dirname,"../components/VirtualMakeupTryOn.tsx"),"utf8");
 const shop=fs.readFileSync(path.resolve(__dirname,"../components/ShopClient.tsx"),"utf8");
 const products=eligible.visibleShopProducts(catalog),tryOn=products.filter(p=>rt.load("lib/tryOnEligibility.ts").makeupTryOnArea(p));
@@ -33,7 +36,7 @@ const digital=tryOn.filter(p=>src.shadeEvidence(p)==="brand-digital");
 const described=tryOn.filter(p=>src.shadeEvidence(p)==="brand-described");
 const photos=tryOn.filter(p=>src.shadeEvidence(p)==="brand-photo");
 assert.equal(Object.keys(brandDescriptions).length,23,"Official descriptions require individual review");
-assert.equal(described.length,13,"Six pearlescent blushes and seven other prose-only shades remain");
+assert.equal(described.length,8,"Six pearlescent blushes and two remaining prose-only shades stay brand-described after Glossier Cloud Paint CSS promotion");
 assert.equal(photos.length,5,"Only five reviewed MERIT photo screen samples are applied");
 for(const [id,record] of Object.entries(brandDescriptions)){
  const p=indexed.get(id);assert(p,"Unknown described product: "+id);
@@ -49,6 +52,11 @@ for(const [id,record] of Object.entries(brandDescriptions)){
    assert.equal(src.shadeEvidence(p),"brand-photo","Photo must retain its own evidence tier");
    assert(!color.hasDocumentedSwatch(p),"Photo is not eligible for flat brand-digital color matching");
    assert(p.tags.includes("shade-source:"+meritPhotos[id].source),"Photo source URL missing: "+id);
+ }else if(finderPromoted[id]){
+   assert.equal(p.colorHex,finderPromoted[id].hex,"Verified CSS/PNG promotion not applied: "+id);
+   assert.equal(src.shadeEvidence(p),"brand-digital");
+   assert(p.tags.includes("shade-source:"+finderPromoted[id].source),"Promotion source URL missing: "+id);
+   assert(p.tags.includes("shade-recorded-on:"+finderPromoted[id].recordedOn),"Promotion date missing: "+id);
  }else{
    assert.equal(p.colorHex,record.illustrativeHex,"Brand-description estimate not applied: "+id);
    assert.equal(src.shadeEvidence(p),"brand-described");
@@ -58,8 +66,18 @@ for(const [id,record] of Object.entries(brandDescriptions)){
 }
 assert.equal(Object.values(brandDescriptions).filter(r=>r.officialSwatchAsset).length,14,"Rare Beauty image sources must remain traceable");
 assert.equal(Object.keys(measured).length,14,"Exactly 14 Rare Beauty swatches were sampled");
+assert.equal(Object.keys(finderRefs).length,235,"235 verified finder swatches recorded");
+for(const [id,ref] of Object.entries(finderRefs)){
+ const p=indexed.get(id);assert(p,"Missing finder product: "+id);
+ assert.equal(p.colorHex,ref.hex,"Finder swatch color mismatch: "+id);
+ assert.equal(src.shadeEvidence(p),"brand-digital","Finder swatch must be brand-digital: "+id);
+ assert(p.tags.includes("shade-source:"+ref.source),"Finder source URL missing: "+id);
+ assert(p.tags.includes("shade-recorded-on:"+ref.recordedOn),"Finder date missing: "+id);
+ assert(eligible.shopPurchaseOffers(p).length>0,"Finder product needs reviewed retailer link: "+id);
+}
+assert.notEqual(indexed.get("elf-oil-08").colorHex,indexed.get("elf-oil-10").colorHex,"Money Mauve and Hot as Fudge must have distinct re-read colors");
 
-assert.equal(digital.length,56,"46 original swatches + 8 applied Rare lip oil swatches + 2 exact aliases");
+assert.equal(digital.length,56+Object.keys(finderRefs).length,"56 prior digital swatches + 235 verified finder swatches");
 assert(tryOn.length>=416,"Previously released Try On items must be preserved");
 for(const p of tryOn){
  assert(["brand-digital","brand-photo","brand-described","illustrative"].includes(src.shadeEvidence(p)));
