@@ -91,6 +91,7 @@ export default async function ShadePageRoute({ params }: Params) {
     {page.sharedLimits && <p data-notice>A flat swatch cannot show finish or sheerness, how much you apply, or how the color settles on your skin. Your screen shifts it too, especially with night mode on.</p>}
 
     <nav className={styles.links} aria-label="Related pages">
+      <Link href={`/shades/match?shade=${page.shades[0]}`}>Find more shades with close swatch colors</Link>
       <Link href="/quiz?start=questions">Take the 7-question color mood quiz →</Link>
       <Link href={`/season/${page.season.slug}`}>{page.season.name} reference palette →</Link>
       {page.related.map(slug => <Link key={slug} href={`/shades/${slug}`}>{shadePage(slug)!.heading}</Link>)}

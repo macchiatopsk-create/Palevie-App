@@ -12,6 +12,7 @@ export type AnalyticsEventName =
   | "ai_scan_started" | "ai_scan_completed" | "ai_scan_failed" | "bio_consent_given"
   | "member_setup_shown" | "member_setup_done" | "member_profile_updated"
   | "shade_drape_opened" | "shade_drape_shop_click"
+  | "shade_match_viewed"
   | "virtual_tryon_opened" | "virtual_tryon_camera_started" | "virtual_tryon_error" | "virtual_tryon_shade_selected" | "virtual_tryon_shop_click"
   | "product_check_started" | "product_check_completed" | "skincare_profile_completed" | "shop_viewed" | "shop_category_selected"
   | "affiliate_outbound_click" | "retailer_outbound_click" | "result_shared" | "friend_share_sent" | "friend_link_opened" | "friend_compare_finished" | "wishlist_added" | "wishlist_removed" | "checkout_started" | "signup_started" | "signup_completed"
@@ -44,7 +45,7 @@ export function track(name: AnalyticsEventName, props: Record<string, unknown> =
     const runtime: TelemetryRuntime | undefined = window.__palevieTelemetry;
     if(runtime){if(name==="page_view")runtime.page(typeof props.path==="string"?props.path:undefined);else runtime.send(name,props);return;}
     captureAttributionFromLocation();
-    const event: StoredEvent = { id:newLocalId(), name, ts:new Date().toISOString(), props:{...props,attribution:loadAttribution()} };
+    const event: StoredEvent = { id:newLocalId(), name, ts:new Date().toISOString(), props:name==="shade_match_viewed"?{shade_id:props.shade_id}:{...props,attribution:loadAttribution()} };
     const body = JSON.stringify(event);
     if (body.length > 18000) return;
     safeStorage.setItem(EVENTS_KEY, JSON.stringify([event,...loadLocalEvents()].slice(0,100)));

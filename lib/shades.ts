@@ -71,6 +71,27 @@ export const TRAIT_LABELS: Record<ShadeTrait, string> = {
 const nearestTo = (hex: string, pool: CatalogProduct[]) =>
   pool.map(product => ({ product, distance: swatchDistance(hex, product.colorHex!) }))
     .sort((a, b) => a.distance - b.distance || a.product.id.localeCompare(b.product.id));
+
+// Distance is Euclidean Oklab × 100. Keep a tight 0.03 radius in normalized
+// Oklab for side-by-side screen swatches. This is an editorial cutoff.
+export const MAX_SHADE_MATCH_DISTANCE = 3;
+
+export const matchCatalog = [...measuredShades("blush"), ...measuredShades("lip")];
+
+export function shadeMatchType(product: CatalogProduct) {
+  // The catalog stores lip oils under gloss. The product name identifies them.
+  return /\blip oil\b/i.test(product.name.split(" · ")[0]) ? "lip oil" : product.subcategory;
+}
+
+export function closestShadeMatches(shade: CatalogProduct): CatalogProduct[] {
+  const type = shadeMatchType(shade);
+  const pool = matchCatalog.filter(product => product.id !== shade.id && shadeMatchType(product) === type);
+  return nearestTo(shade.colorHex!, pool)
+    .filter(({ distance }) => distance <= MAX_SHADE_MATCH_DISTANCE)
+    .sort((a, b) => Number(a.product.brand === shade.brand) - Number(b.product.brand === shade.brand))
+    .slice(0, 5)
+    .map(({ product }) => product);
+}
 /**
  * Three nearest measured shades of the same type. On a comparison page each side
  * gets its own nearest first; remaining places go to whatever is closest to any
