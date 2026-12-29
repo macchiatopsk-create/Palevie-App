@@ -151,7 +151,8 @@ function catalogChecks(){
  const {catalogProducts}=rt.load('data/products.ts');
  const snapshot=JSON.stringify(catalogProducts),visible=eligibility.visibleAmazonProducts(catalogProducts),shop=eligibility.visibleShopProducts(catalogProducts);
  const {verifiedNailShades}=rt.load('data/verifiedSingleShades.ts');
- assert.equal(catalogProducts.length,496+verifiedNailShades.length);
+ const {verifiedFinderProducts}=rt.load('data/verifiedFinderShades.ts');
+ assert.equal(catalogProducts.length,496+verifiedNailShades.length+verifiedFinderProducts.length);
  assert.equal(visible.length,168+verifiedNailShades.length);
  assert(shop.length>visible.length);
  const {makeupTryOnArea}=rt.load('lib/tryOnEligibility.ts');assert(visible.filter(p=>makeupTryOnArea(p)).length>63);assert(shop.filter(p=>makeupTryOnArea(p)).length>visible.filter(p=>makeupTryOnArea(p)).length);
