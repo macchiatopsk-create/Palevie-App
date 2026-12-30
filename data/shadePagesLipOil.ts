@@ -228,8 +228,8 @@ export const lipOilShadePages: ShadePage[] = [
     skip: "Leave it if you want a subtle tint. Even as an oil swatch, this one is dark.",
     alternatives: [
       { id: "elf-oil-06", against: "rare-lip-oil-08", traits: ["peachier"], note: "Jam Session by e.l.f. is the closest swatch: similar depth, shifted from plum to wine red." },
-      { id: "elf-oil-08", against: "rare-lip-oil-08", traits: ["lighter", "softer", "peachier"], note: "Money Mauve is a dustier step away. Its recorded color matches Hot as Fudge exactly, so check e.l.f.’s page." },
-      { id: "elf-oil-10", against: "rare-lip-oil-08", traits: ["lighter", "softer", "peachier"], note: "Hot as Fudge has the same recorded color as Money Mauve, so one of the two is probably wrong. These chips cannot help you choose between them." },
+      { id: "elf-oil-08", against: "rare-lip-oil-08", traits: ["softer", "peachier"], note: "Money Mauve, re-read from e.l.f.’s swatch PNG, is a softer dusty mauve." },
+      { id: "may-lifter-17", against: "rare-lip-oil-08", traits: ["lighter", "brighter", "peachier"], note: "Maybelline Caramel trades plum for a brighter, warmer rust brown." },
     ],
     buy: { productId: "rare-lip-oil-08", label: "Shop Affection at the official store", note: "Head to Rare Beauty and select Affection; the page also lists much lighter shades." },
     season: { slug: "deep-winter", name: "Deep Winter" },
@@ -285,8 +285,8 @@ export const lipOilShadePages: ShadePage[] = [
     suits: "Makes sense for fans of brown lip looks who prefer quiet color to bright.",
     skip: "Skip it if brown shades turn muddy on you or you were after something golden.",
     alternatives: [
-      { id: "elf-oil-08", against: "elf-oil-02", traits: ["pinker"], note: "Money Mauve leans rosier. Palevie holds an identical color for Hot as Fudge, which casts doubt on one of them." },
-      { id: "elf-oil-10", against: "elf-oil-02", traits: ["pinker"], note: "Hot as Fudge appears here in exactly the color shown for Money Mauve. Look at both on e.l.f.’s site before buying either." },
+      { id: "elf-oil-08", against: "elf-oil-02", traits: ["deeper", "softer", "pinker"], note: "Money Mauve, re-read from e.l.f.’s swatch PNG, is deeper, quieter and rosier." },
+      { id: "may-lifter-08", against: "elf-oil-02", traits: ["lighter", "brighter"], note: "Maybelline Topaz lifts the depth and turns up the brick warmth." },
       { id: "rare-lip-oil-07", against: "elf-oil-02", traits: ["brighter", "pinker"], note: "Rare Beauty Delight adds red and reads neutral." },
     ],
     buy: { productId: "elf-oil-02", label: "Choose Honey Talks on Amazon", note: "Amazon’s listing covers several shades; make sure the selected one says Honey Talks." },

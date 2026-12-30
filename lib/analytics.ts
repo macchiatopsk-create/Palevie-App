@@ -12,12 +12,14 @@ export type AnalyticsEventName =
   | "ai_scan_started" | "ai_scan_completed" | "ai_scan_failed" | "bio_consent_given"
   | "member_setup_shown" | "member_setup_done" | "member_profile_updated"
   | "shade_drape_opened" | "shade_drape_shop_click"
+  | "shade_match_viewed"
   | "virtual_tryon_opened" | "virtual_tryon_camera_started" | "virtual_tryon_error" | "virtual_tryon_shade_selected" | "virtual_tryon_shop_click"
   | "product_check_started" | "product_check_completed" | "skincare_profile_completed" | "shop_viewed" | "shop_category_selected"
   | "affiliate_outbound_click" | "retailer_outbound_click" | "result_shared" | "friend_share_sent" | "friend_link_opened" | "friend_compare_finished" | "wishlist_added" | "wishlist_removed" | "checkout_started" | "signup_started" | "signup_completed"
   | "welcome_quiz_popup_shown" | "welcome_quiz_popup_cta" | "welcome_quiz_popup_dismissed"
   | "ad_welcome_shown" | "ad_welcome_started" | "quiz_intro_shown" | "quiz_intro_started"
   | "drape_cta_clicked" | "drape_session_started" | "drape_pair_answered" | "drape_session_completed" | "drape_color_feedback" | "drape_screen_viewed"
+  | "color_match_result_viewed" | "color_match_saved" | "color_match_shared"
   | "drape_guide_shown" | "drape_guide_continued" | "drape_mode_selected"
   | "drape_camera_requested" | "drape_camera_permission_granted" | "drape_camera_started" | "drape_camera_error" | "drape_camera_color_switched";
 export type StoredEvent = { id: string; name: AnalyticsEventName; ts: string; props: Record<string, unknown> };
@@ -44,7 +46,7 @@ export function track(name: AnalyticsEventName, props: Record<string, unknown> =
     const runtime: TelemetryRuntime | undefined = window.__palevieTelemetry;
     if(runtime){if(name==="page_view")runtime.page(typeof props.path==="string"?props.path:undefined);else runtime.send(name,props);return;}
     captureAttributionFromLocation();
-    const event: StoredEvent = { id:newLocalId(), name, ts:new Date().toISOString(), props:{...props,attribution:loadAttribution()} };
+    const event: StoredEvent = { id:newLocalId(), name, ts:new Date().toISOString(), props:name==="shade_match_viewed"?{shade_id:props.shade_id}:{...props,attribution:loadAttribution()} };
     const body = JSON.stringify(event);
     if (body.length > 18000) return;
     safeStorage.setItem(EVENTS_KEY, JSON.stringify([event,...loadLocalEvents()].slice(0,100)));

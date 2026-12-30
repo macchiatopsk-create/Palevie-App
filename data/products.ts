@@ -8,6 +8,7 @@ import {MERIT_PHOTO_SWATCHES} from "./meritPhotoSwatches";
 import { researchedAmazonAsins } from "./researchedAmazonAsins";
 import {verifiedShadeColors} from "./verifiedShadeColors";
 import {verifiedSingleShadeProducts,verifiedAmazonOffersForExisting,verifiedNailShades} from "./verifiedSingleShades";
+import {VERIFIED_GLOSSIER_CLOUD_PAINT_SWATCHES,VERIFIED_RARE_BOUNCY_SWATCHES,verifiedFinderProducts,type VerifiedFinderPromotion} from "./verifiedFinderShades";
 import { CatalogProduct, ProductOffer } from "@/lib/types";
 
 /**
@@ -357,6 +358,20 @@ function withReviewedMeritPhoto(product:CatalogProduct):CatalogProduct{
     tags:[...tags,"brand-photo-reference","shade-source:"+ref.source,
       "photo-sample-method:"+ref.method]};
 }
+/** Official brand-digital swatch promotion for existing catalog items (no duplicate Shop cards). */
+function withVerifiedFinderSwatch(product:CatalogProduct,ref:VerifiedFinderPromotion):CatalogProduct{
+  const tags=product.tags.filter(t=>
+    t!=="shade-unverified"&&t!=="illustrative-preview"&&t!=="conceptual-tone"
+    &&t!=="brand-described-reference"&&t!=="brand-digital-swatch"
+    &&!t.startsWith("brand-description-source:")&&!t.startsWith("shade-source:")
+  );
+  const methodTag=ref.method==="sampled-official-swatch-image"
+    ?"digital-sample-method:center34-opaque-rgb-median"
+    :"digital-sample-method:official-css-swatch";
+  return {...product,colorHex:ref.hex,
+    description:"Brand digital swatch reference recorded on "+ref.recordedOn+". Screen color varies from real skin payoff.",
+    tags:[...tags,"brand-digital-swatch","shade-source:"+ref.source,"shade-recorded-on:"+ref.recordedOn,methodTag,"shade-finder-expansion"]};
+}
 const SEED_REFERENCE_ALIAS:Readonly<Record<string,string>>={
   "elf-lipoil-rose":"elf-oil-03",
   "rare-pinch-joy":"rare-pinch-09",
@@ -385,22 +400,30 @@ export const catalogProducts: CatalogProduct[] = [
   })),
   ...expandedShades.map(product => {
     const asin=researchedAmazonAsins[product.id];
+    const rareBouncyRef=VERIFIED_RARE_BOUNCY_SWATCHES[product.id];
+    const base=rareBouncyRef?withVerifiedFinderSwatch(product,rareBouncyRef):product;
+    const isElfReread=product.id==="elf-oil-08"||product.id==="elf-oil-10";
     return {
-      ...product,
+      ...base,
       // Explicitly illustrative colors unlock comparison without claiming a
       // verified manufacturer shade swatch or a physical shade match.
-      colorHex:product.colorHex??ILLUSTRATIVE_TRYON_COLORS[product.id]??ADDITIONAL_ILLUSTRATIVE_TINTS[product.id],
-      tags:!product.colorHex&&!ILLUSTRATIVE_TRYON_COLORS[product.id]&&ADDITIONAL_ILLUSTRATIVE_TINTS[product.id]?[...product.tags.filter(tag=>tag!=="shade-unverified"),"illustrative-preview","conceptual-tone"]:product.tags,
+      colorHex:rareBouncyRef?rareBouncyRef.hex:(base.colorHex??ILLUSTRATIVE_TRYON_COLORS[base.id]??ADDITIONAL_ILLUSTRATIVE_TINTS[base.id]),
+      tags:rareBouncyRef
+        ?base.tags
+        :isElfReread
+          ?[...base.tags,"shade-recorded-on:2026-12-29","digital-sample-method:lower-middle-opaque-lum-10-45-rgb-median"]
+          :!base.colorHex&&!ILLUSTRATIVE_TRYON_COLORS[base.id]&&ADDITIONAL_ILLUSTRATIVE_TINTS[base.id]?[...base.tags.filter(tag=>tag!=="shade-unverified"),"illustrative-preview","conceptual-tone"]:base.tags,
       offers:[
-        ...product.offers.map(offer=>asin?{...offer,url:`https://www.amazon.com/dp/${asin}`,affiliateReady:true,priceLabel:undefined}:offer),
-        ...expandedRetailerOffers(product),
-      ...(EXISTING_BRAND_FAMILY_PAGES[product.id]?[brandOffer(product.id,EXISTING_BRAND_FAMILY_PAGES[product.id])]:[]),
+        ...base.offers.map(offer=>asin?{...offer,url:`https://www.amazon.com/dp/${asin}`,affiliateReady:true,priceLabel:undefined}:offer),
+        ...expandedRetailerOffers(base),
+      ...(EXISTING_BRAND_FAMILY_PAGES[base.id]?[brandOffer(base.id,EXISTING_BRAND_FAMILY_PAGES[base.id])]:[]),
       ],
     };
   }),
   ...additionalShopProducts.map(product=>({...product,offers:[...product.offers,...verifiedAmazonOffersForExisting(product.id)]})),
   ...verifiedSingleShadeProducts,
   ...verifiedNailShades,
+  ...verifiedFinderProducts,
   ...megaCatalogProducts.map(product=>{
     if(product.id.startsWith("rare-lip-oil-")&&RARE_BEAUTY_PIXEL_REFERENCES[product.id])return withMeasuredRareSwatch(product);
     const described=BRAND_DESCRIBED_HUES[product.id];
@@ -416,6 +439,7 @@ export const catalogProducts: CatalogProduct[] = [
   ...ADDITIONAL_TRYON_SHADES.map(product=>{
     if(product.id.startsWith("rare-lip-oil-")&&RARE_BEAUTY_PIXEL_REFERENCES[product.id])return withMeasuredRareSwatch(product);
     if(MERIT_PHOTO_SWATCHES[product.id]?.applied)return withReviewedMeritPhoto(product);
+    if(VERIFIED_GLOSSIER_CLOUD_PAINT_SWATCHES[product.id])return withVerifiedFinderSwatch(product,VERIFIED_GLOSSIER_CLOUD_PAINT_SWATCHES[product.id]);
     const described=BRAND_DESCRIBED_HUES[product.id];
     return described?{...product,colorHex:described.illustrativeHex,
       tags:[...product.tags,"brand-described-reference","brand-description-source:"+described.source]}:product;

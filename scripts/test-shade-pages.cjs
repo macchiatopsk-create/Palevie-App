@@ -156,5 +156,64 @@ let checks=0;async function test(name,fn){await fn();checks++;console.log('PASS 
   assert(!visits.isDocumentVisit('GET','/shadesx',headers));
   assert(read('proxy.ts').includes('"/shades/:path*"'));
  });
+
+ await test('shade finder renders valid links and ranks only close swatches of the selected product type',async()=>{
+  const finder=load('app/shades/match/page.tsx');
+  const {matchCatalog,closestShadeMatches,nearestShadeMatches,shadeMatchType,MAX_SHADE_MATCH_DISTANCE}=lib;
+  const {allOffers}=load('data/products.ts');
+  const render=async shade=>renderToStaticMarkup(await finder.default({searchParams:Promise.resolve({shade})}));
+  const defaultPage=await render();
+  const ids=new Set(matchCatalog.map(shade=>shade.id));
+  assert.equal(ids.size,matchCatalog.length);
+  assert(matchCatalog.length>=158,'at least 100 new verified shades added beyond original 58');
+  assert.notEqual(lib.measuredShade('elf-oil-08').colorHex,lib.measuredShade('elf-oil-10').colorHex,'Money Mauve and Hot as Fudge must differ after re-read');
+  same([...defaultPage.matchAll(/href="\/shades\/match\?shade=([^"]+)"/g)].map(m=>m[1]).sort(),[...ids].sort());
+  assert.equal(finder.metadata.alternates.canonical,'/shades/match');
+  assert.equal(load('app/sitemap.ts').default().filter(entry=>entry.url==='https://palevie.com/shades/match').length,1);
+  assert(renderToStaticMarkup(load('app/shades/page.tsx').default()).includes('href="/shades/match"'));
+  for(const page of shadePages){
+   assert(ids.has(page.shades[0]),page.slug);
+   assert(html.get(page.slug).includes(`href="/shades/match?shade=${page.shades[0]}"`),page.slug);
+  }
+  let empty=0,matched=0;
+  for(const shade of matchCatalog){
+   assert(lib.isMeasuredShade(shade),shade.id);
+   const ranked=closestShadeMatches(shade);
+   const nearest=ranked.length===0?nearestShadeMatches(shade,3):[];
+   const displayed=ranked.length?ranked:nearest;
+   assert(ranked.length<=5);
+   let previousBrandRank=0,previousDistance=0;
+   for(const match of ranked){
+    const gap=distance(match.colorHex,shade.colorHex),brandRank=Number(match.brand===shade.brand);
+    assert(match.id!==shade.id&&shadeMatchType(match)===shadeMatchType(shade),match.id);
+    assert(gap<=MAX_SHADE_MATCH_DISTANCE,match.id);
+    assert(brandRank>previousBrandRank||(brandRank===previousBrandRank&&gap>=previousDistance),match.id);
+    previousBrandRank=brandRank;previousDistance=gap;
+   }
+   let prevNearest=0;
+   for(const match of nearest){
+    const gap=distance(match.colorHex,shade.colorHex);
+    assert(match.id!==shade.id&&shadeMatchType(match)===shadeMatchType(shade),match.id);
+    assert(gap>MAX_SHADE_MATCH_DISTANCE,match.id);
+    assert(gap>=prevNearest,match.id);
+    prevNearest=gap;
+   }
+   const body=await render(shade.id);
+   const visibleText=body.replace(/<script\b[\s\S]*?<\/script>/g,' ').replace(/<[^>]+>/g,' ');
+   assert(!/\b(same|dupe)\b/i.test(visibleText),'forbidden wording on '+shade.id);
+   assert.equal(body.includes('No close match in our list yet'),ranked.length===0,shade.id);
+   assert.equal(body.includes('Closest shades'),ranked.length>0,shade.id);
+   assert.equal(body.includes('Nearest in our list, but you can see the difference'),ranked.length===0,shade.id);
+   ranked.length?matched++:empty++;
+   const buyLinks=[...body.matchAll(/href="\/go\/([^"]+)"/g)].map(m=>m[1]);
+   same(buyLinks,displayed.map(match=>shop.wishlistOffer(match).id),shade.id);
+   for(const id of buyLinks)assert(allOffers.some(offer=>offer.id===id),id);
+   for(const link of body.matchAll(/href="\/shades\/([a-z0-9-]+)"/g))assert(html.has(link[1]),link[1]);
+   assert.equal(body.includes('As an Amazon Associate'),displayed.some(match=>shop.wishlistOffer(match).retailer==='amazon'),shade.id);
+  }
+  assert(matched>0&&empty>0,'exercise both result states');
+  assert((await render('unavailable')).includes('That shade is unavailable.'));
+  console.log(`  finder: ${matched} shades with matches, ${empty} without (total ${matchCatalog.length})`);
+ });
  console.log('SHADE_PAGES_PASS groups='+checks+' pages='+shadePages.length);
 })().catch(error=>{console.error('SHADE_PAGES_FAILED',error);process.exitCode=1;});

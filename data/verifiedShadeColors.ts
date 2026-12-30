@@ -3,6 +3,11 @@ import {RARE_BEAUTY_PIXEL_REFERENCES} from "./rareBeautyPixelReferences";
 /**
  * Digital references taken from brand-controlled shade selectors on 2026-10-15.
  * Added 8 Rare Beauty lip-oil digital swatches on 2026-11-04.
+ * Re-read e.l.f. Glow Reviver Lip Oil Money Mauve (elf-oil-08) and Hot as Fudge
+ * (elf-oil-10) on 2026-12-29 from e.l.f.'s official transparent PNG swatch images
+ * because e.l.f.'s CSS selector assigned #7B4A4D to both shades. Method: median
+ * RGB of opaque non-background pixels (min<=235, alpha>=245) in the 10th-45th
+ * luminance percentile (excludes the glossy white center highlight and sheer tip).
  * Six luminous powder swatches were measured but held out of camera overlays
  * because pearlescent highlights appear brighter than their shade descriptions.
  * Maybelline/e.l.f.: CSS hex in each official product shade option.
@@ -177,9 +182,9 @@ export const verifiedShadeColors:Readonly<Record<string,DigitalShadeReference>> 
     "shade": "Crystal Clear"
   },
   "elf-oil-08": {
-    "hex": "#7B4A4D",
-    "method": "official-css-swatch",
-    "source": "https://www.elfcosmetics.com/products/glow-reviver-lip-oil",
+    "hex": "#684749",
+    "method": "sampled-official-swatch-image",
+    "source": "https://cdn.shopify.com/s/files/1/0661/2251/4520/files/82012_SWATCH_R.png?v=1780264176",
     "shade": "Money Mauve"
   },
   "elf-oil-09": {
@@ -189,9 +194,9 @@ export const verifiedShadeColors:Readonly<Record<string,DigitalShadeReference>> 
     "shade": "It's Giving Guava"
   },
   "elf-oil-10": {
-    "hex": "#7B4A4D",
-    "method": "official-css-swatch",
-    "source": "https://www.elfcosmetics.com/products/glow-reviver-lip-oil",
+    "hex": "#52332D",
+    "method": "sampled-official-swatch-image",
+    "source": "https://cdn.shopify.com/s/files/1/0661/2251/4520/files/82014_SWATCH_v3_R.png?v=1780264163",
     "shade": "Hot as Fudge"
   },
   "rare-pinch-01": {

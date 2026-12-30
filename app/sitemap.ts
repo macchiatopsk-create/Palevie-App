@@ -22,6 +22,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const guides = ["/guides", ...colorGuides.map(guide => guidePath(guide.slug))].map(path => ({
     url: `${GUIDE_ORIGIN}${path}`, lastModified: GUIDE_UPDATED,
   }));
-  const shades = ["/shades", ...shadePages.map(page => `/shades/${page.slug}`)].map(path => ({ url: `${GUIDE_ORIGIN}${path}` }));
+  const shades = ["/shades", "/shades/match", ...shadePages.map(page => `/shades/${page.slug}`)].map(path => ({ url: `${GUIDE_ORIGIN}${path}` }));
   return [...core, ...seasons, ...makeupGuides, ...nailPages, ...guides, ...shades];
 }

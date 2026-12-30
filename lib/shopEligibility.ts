@@ -32,7 +32,7 @@ const OFFICIAL_HOSTS = new Set([
   "en.somebymi.com",
   "clubclio.shop", "romandbeauty.com", "colourpop.com",
   "fentybeauty.com", "www.glossier.com", "www.meritbeauty.com",
-  "saiehello.com", "theordinary.com",
+  "saiehello.com", "theordinary.com", "essencemakeup.com",
 ]);
 export function isReviewedRetailerOffer(offer:ProductOffer):boolean{
   if(offer.reviewedDirect!==true||offer.inStock===false)return false;
