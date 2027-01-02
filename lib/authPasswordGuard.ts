@@ -2,7 +2,7 @@ import {AuthError,type SupabaseClient} from "@supabase/supabase-js";
 import {checkNewPassword} from "./passwordSafety";
 const guarded=new WeakSet<object>();
 /** Covers the app's signup and password-update callers, but is NOT a replacement
- * for Supabase's server-side paid-plan check. Direct Auth API clients can bypass
+ * for Supabase's server-side password protection. Direct Auth API clients can bypass
  * this app-level guard. Existing sign-ins and metadata updates are unchanged.
  */
 export function guardNewPasswords(client:SupabaseClient):void{

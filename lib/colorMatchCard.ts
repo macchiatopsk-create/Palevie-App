@@ -1,3 +1,4 @@
+import { SITE_HOST } from "./siteConfig";
 import type { MatchColor } from "./colorMatchResult";
 
 export function colorMatchCard(better: MatchColor[], worse: MatchColor[]): File {
@@ -50,7 +51,7 @@ export function colorMatchCard(better: MatchColor[], worse: MatchColor[]): File 
   });
 
   text("Try it on your face, free", 1748, "42px Georgia, serif");
-  text("palevie.com", 1818, "bold 54px Georgia, serif");
+  text(SITE_HOST, 1818, "bold 54px Georgia, serif");
 
   // Keep the file creation synchronous so navigator.share retains the tap's activation.
   const encoded = canvas.toDataURL("image/png").split(",")[1];

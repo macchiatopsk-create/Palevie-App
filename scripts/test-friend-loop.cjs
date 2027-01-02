@@ -21,7 +21,7 @@ const done = q => { let s = q.initialQuickState(); for (let i = 0; i < 7; i++) s
     const id = f.newCompareId();
     assert(f.isCompareId(id)); assert.notEqual(id, f.newCompareId());
     for (const bad of [undefined, null, "", "abc", ID + "0", ID.toUpperCase(), "g123456789abcdef", [ID], "<script>aaaaaaaa"]) assert(!f.isCompareId(bad), String(bad));
-    const url = new URL(f.friendLink("https://palevie.com", "cool", ID));
+    const url = new URL(f.friendLink("https://beauty.example", "cool", ID));
     assert.equal(url.pathname, "/m/cool");
     assert.deepEqual([...url.searchParams], [["c", ID], ["utm_source", "friend"], ["utm_medium", "share"], ["utm_campaign", "mood_compare"]]);
     assert.equal(f.friendQuizHref("cool", ID), `/quiz?start=questions&friend=cool&c=${ID}`);
@@ -43,7 +43,7 @@ const done = q => { let s = q.initialQuickState(); for (let i = 0; i < 7; i++) s
     assert.equal(Object.keys(f.PAIR_COPY).length, 15);
   });
   await test("sent counts only for a resolved sheet or a successful copy", async () => {
-    const { f, events } = setup(), origin = "https://palevie.com";
+    const { f, events } = setup(), origin = "https://beauty.example";
     const abort = () => Promise.reject(Object.assign(Error("x"), { name: "AbortError" }));
     let copies = 0; const clipboard = { writeText: async () => { copies++; } };
     assert.equal((await f.sendToFriend("cool", origin, { share: abort, clipboard })).status, "cancelled");
@@ -71,7 +71,7 @@ const done = q => { let s = q.initialQuickState(); for (let i = 0; i < 7; i++) s
   });
   await test("the sender's own link is ignored", async () => {
     const { f, q, events, window } = setup();
-    let url; await f.sendToFriend("deep", "https://palevie.com", { share: async d => { url = new URL(d.url); } });
+    let url; await f.sendToFriend("deep", "https://beauty.example", { share: async d => { url = new URL(d.url); } });
     const id = url.searchParams.get("c"); events.length = 0;
     window.location.search = `?start=questions&friend=deep&c=${id}`;
     f.friendLinkOpened("deep", id);

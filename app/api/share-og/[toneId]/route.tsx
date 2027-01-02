@@ -1,3 +1,4 @@
+import { SITE_HOST } from "@/lib/siteConfig";
 import { ImageResponse } from "next/og";
 import { toneProfiles, getToneProfile } from "@/lib/palettes";
 import { getToneDetail } from "@/lib/toneDetail";
@@ -38,7 +39,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ toneId:
             ))}
           </div>
           <div style={{ fontSize: 30, color: "#8A7186", marginTop: 30 }}>
-            What&apos;s your season? · palevie.com
+            What&apos;s your season? · {SITE_HOST}
           </div>
         </div>
       </div>

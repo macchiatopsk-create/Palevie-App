@@ -1,6 +1,6 @@
 # Creator pages
 
-`palevie.com/with/<slug>`: a creator's name and line, the 7-question makeup mood quiz,
+`beauty.example/with/<slug>`: a creator's name and line, the 7-question makeup mood quiz,
 then their picks with their own links.
 
 ## Add a creator (under 5 minutes)

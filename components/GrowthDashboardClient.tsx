@@ -21,8 +21,6 @@ export default function GrowthDashboardClient(){
   const [purchaseRate,setPurchaseRate]=useState(4);
   const [aov,setAov]=useState(45);
   const [commissionRate,setCommissionRate]=useState(3);
-  const [plusRate,setPlusRate]=useState(.5);
-  const [plusPrice,setPlusPrice]=useState(5.99);
   const [baseOps,setBaseOps]=useState(170);
   const [nanoCreators,setNanoCreators]=useState(5);
   const [nanoFee,setNanoFee]=useState(100);
@@ -42,9 +40,7 @@ export default function GrowthDashboardClient(){
   const projectedShopClicks=traffic*shopClickRate/100;
   const projectedPurchases=projectedShopClicks*purchaseRate/100;
   const affiliateRevenue=projectedPurchases*aov*commissionRate/100;
-  const plusSubscribers=traffic*plusRate/100;
-  const plusGross=plusSubscribers*plusPrice;
-  const projectedRevenue=affiliateRevenue+plusGross;
+  const projectedRevenue=affiliateRevenue;
   const projectedContribution=projectedRevenue-baseOps-spend;
   const creatorFixed=nanoCreators*nanoFee+microCreators*microFee;
   const creatorPlanTotal=creatorFixed+boostSpend;
@@ -66,9 +62,9 @@ export default function GrowthDashboardClient(){
     <div className="beauty-card economics-card">
       <div className="economics-head"><div><div className="eyebrow">Editable unit economics hypothesis</div><h2>What does 10K traffic look like?</h2><p>Planning math only. Replace each assumption with actual Palevie data as soon as it exists. Brand/B2B revenue is intentionally excluded.</p></div><div className={`economics-result ${projectedContribution>=0?"positive":"negative"}`}><small>Projected after base ops + marketing</small><strong>{money(projectedContribution)}</strong></div></div>
       <div className="planner-grid">
-        <Planner label="Monthly users" value={traffic} onChange={setTraffic} step={1000}/><Planner label="Shop click rate %" value={shopClickRate} onChange={setShopClickRate}/><Planner label="Purchase / click %" value={purchaseRate} onChange={setPurchaseRate}/><Planner label="Average order $" value={aov} onChange={setAov}/><Planner label="Affiliate %" value={commissionRate} onChange={setCommissionRate} step={.5}/><Planner label="Plus conversion %" value={plusRate} onChange={setPlusRate} step={.1}/><Planner label="Plus price $" value={plusPrice} onChange={setPlusPrice} step={.5}/><Planner label="Base ops / month $" value={baseOps} onChange={setBaseOps} step={10}/>
+        <Planner label="Monthly users" value={traffic} onChange={setTraffic} step={1000}/><Planner label="Shop click rate %" value={shopClickRate} onChange={setShopClickRate}/><Planner label="Purchase / click %" value={purchaseRate} onChange={setPurchaseRate}/><Planner label="Average order $" value={aov} onChange={setAov}/><Planner label="Affiliate %" value={commissionRate} onChange={setCommissionRate} step={.5}/><Planner label="Base ops / month $" value={baseOps} onChange={setBaseOps} step={10}/>
       </div>
-      <div className="economics-breakdown"><span>Projected purchases <b>{Math.round(projectedPurchases)}</b></span><span>Affiliate revenue <b>{money(affiliateRevenue)}</b></span><span>Plus subscribers <b>{Math.round(plusSubscribers)}</b></span><span>Plus gross <b>{money(plusGross)}</b></span><span>Total modeled revenue <b>{money(projectedRevenue)}</b></span></div>
+      <div className="economics-breakdown"><span>Projected purchases <b>{Math.round(projectedPurchases)}</b></span><span>Affiliate revenue <b>{money(affiliateRevenue)}</b></span><span>Total modeled revenue <b>{money(projectedRevenue)}</b></span></div>
     </div>
     <div className="growth-grid">
       <Metric name="Page views" value={pageViews}/><Metric name="Quiz starts" value={starts}/><Metric name="Quiz completes" value={completed}/><Metric name="Quiz completion" value={pct(completed,starts)}/>

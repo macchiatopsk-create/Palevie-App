@@ -37,16 +37,3 @@ SELECT
    WHERE event_name='page_view'
      AND e.visitor_id NOT IN (SELECT visitor_id FROM engaged)) AS pageview_visitors_without_gesture;
 ```
-
-### Historical checkpoint — before gesture tracking
-
-For 2026-10-15 19:28:46 through 23:28:01 New York time:
-- 30 unique non-owner, non-server pageview visitor IDs, 42 page views.
-- 23 IDs had one homepage pageview and no subsequent feature event.
-- One ID repeatedly loaded the exact same paid Instagram landing URL 13 times with no quiz answer, at roughly periodic intervals. Flag as suspicious automated/reload behavior; not demonstrably a unique engaged human.
-- Six other IDs fired only auto-render feature events (quiz_intro, shop_viewed, welcome popups) but **no explicit interaction**.
-- 157 product-link requests used the placeholder ID `server`, one was an owner test; these are not known customer checkout clicks.
-- No reliably verified human unique count can be reconstructed from these historical events. Do not retroactively mark all 6 as human.
-- Future `visitor_interacted` signals start **only after** deploying the tracker.
-
-Analytics/privacy: record only the presence and coarse method of interaction, not typing content, exact key, click target, device fingerprint, IP address or pointer location. `analytics_visitor_labels` is a private analyst-maintained table.

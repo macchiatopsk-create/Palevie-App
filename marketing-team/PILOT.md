@@ -11,7 +11,6 @@ Port the *operating method*, not the Claude runtime. The upstream has 100 Claude
 Do not buy new services, authorize posting or push private analytics to public GitHub to complete this pilot.
 
 ## Actual signal read (not stored publicly)
-PALEVIE's connected Metricool results show 4-shade battle content at roughly four-digit views and some newer styling treatments at low hundreds of views. This is directional, not proof of generalization or verified conversions. Full account exports are deliberately excluded from the repository.
 
 ## Local reproducible checks
     npm run marketing:report -- marketing-team/inputs/sample-reels.json

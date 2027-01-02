@@ -1,4 +1,5 @@
-export const GUIDE_ORIGIN = "https://palevie.com";
+import { SITE_URL } from "./siteConfig";
+export const GUIDE_ORIGIN = SITE_URL;
 export const GUIDE_UPDATED = "2026-10-20";
 export type ColorGuide = {
   slug: string; title: string; description: string; answer: string;

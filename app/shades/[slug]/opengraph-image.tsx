@@ -1,3 +1,4 @@
+import { SITE_HOST } from "@/lib/siteConfig";
 import { ImageResponse } from "next/og";
 import { shadePage, shadePages } from "@/data/shadePages";
 import { measuredShade, shadeName } from "@/lib/shades";
@@ -21,7 +22,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
         </div>)}
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 28, color: "#8A5F76" }}>
-        <span>palevie.com</span><span>Screen swatches, not skin results</span>
+        <span>{SITE_HOST}</span><span>Screen swatches, not skin results</span>
       </div>
     </div>,
     size,

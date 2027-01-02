@@ -16,7 +16,7 @@ function load(file){
   if(spec.startsWith('.')||spec.startsWith('@/'))return load(resolve(spec,abs));
   throw Error('Unmocked import '+spec);
  };
- vm.runInNewContext('(function(require,module,exports){'+out+'\n})',{console,URL,URLSearchParams,process:{env:{}}},{filename:abs})(req,mod,mod.exports);
+ vm.runInNewContext('(function(require,module,exports){'+out+'\n})',{console,URL,URLSearchParams,process:{env:{NEXT_PUBLIC_SITE_URL:"https://beauty.example"}}},{filename:abs})(req,mod,mod.exports);
  return mod.exports;
 }
 const read=f=>fs.readFileSync(path.join(root,f),'utf8');
@@ -131,14 +131,14 @@ let checks=0;async function test(name,fn){await fn();checks++;console.log('PASS 
  await test('metadata, JSON-LD, sitemap, index and inbound links',async()=>{
   const index=renderToStaticMarkup(load('app/shades/page.tsx').default()),urls=load('app/sitemap.ts').default().map(e=>e.url);
   const titles=new Set(),descriptions=new Set();
-  assert(urls.includes('https://palevie.com/shades'));
+  assert(urls.includes('https://beauty.example/shades'));
   for(const page of shadePages){
    const meta=await route.generateMetadata({params:Promise.resolve({slug:page.slug})});
    assert.equal(meta.alternates.canonical,'/shades/'+page.slug);titles.add(meta.title);descriptions.add(meta.description);
    const schema=JSON.parse(html.get(page.slug).match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
    same(schema['@graph'].map(x=>x['@type']),['Article','BreadcrumbList']);
    assert(!/Review|Rating|Offer/.test(JSON.stringify(schema).replace(/description":"[^"]*"/g,'')));
-   assert(urls.includes('https://palevie.com/shades/'+page.slug));assert(index.includes(`href="/shades/${page.slug}"`));
+   assert(urls.includes('https://beauty.example/shades/'+page.slug));assert(index.includes(`href="/shades/${page.slug}"`));
   }
   assert.equal(titles.size,shadePages.length);assert.equal(descriptions.size,shadePages.length);
   const Links=load('components/ShadeLinks.tsx').default,all=renderToStaticMarkup(React.createElement(Links,{}));
@@ -169,7 +169,7 @@ let checks=0;async function test(name,fn){await fn();checks++;console.log('PASS 
   assert.notEqual(lib.measuredShade('elf-oil-08').colorHex,lib.measuredShade('elf-oil-10').colorHex,'Money Mauve and Hot as Fudge must differ after re-read');
   same([...defaultPage.matchAll(/href="\/shades\/match\?shade=([^"]+)"/g)].map(m=>m[1]).sort(),[...ids].sort());
   assert.equal(finder.metadata.alternates.canonical,'/shades/match');
-  assert.equal(load('app/sitemap.ts').default().filter(entry=>entry.url==='https://palevie.com/shades/match').length,1);
+  assert.equal(load('app/sitemap.ts').default().filter(entry=>entry.url==='https://beauty.example/shades/match').length,1);
   assert(renderToStaticMarkup(load('app/shades/page.tsx').default()).includes('href="/shades/match"'));
   for(const page of shadePages){
    assert(ids.has(page.shades[0]),page.slug);

@@ -46,4 +46,4 @@ Analyze version-tagged browser cohorts: quiz completion -> heading exposure -> i
 
 `npm run build` retains every previous regression suite, adds `scripts/test-result-shopping.cjs`, then runs the existing Next build/TypeScript checks. The new suite includes selection fixtures, exposure timing/visibility/cleanup, preserved result/entry invariants, mocked API allowlist/idempotent event IDs/preview exclusion, and 80 real catalog/category/finish combinations. Tests never contact Amazon or write production analytics.
 
-Local fixture/mock checks do not substitute for the full preview build, actual device usability or real conversion results. Confirm preview READY and successful test/build logs before merge, then confirm Production READY and palevie.com aliases after merge. Record final PR/deployment evidence in the PR discussion.
+Local fixture/mock checks do not substitute for the full preview build, actual device usability or real conversion results. Confirm preview READY and successful test/build logs before merge, then confirm Production READY and beauty.example aliases after merge. Record final PR/deployment evidence in the PR discussion.
