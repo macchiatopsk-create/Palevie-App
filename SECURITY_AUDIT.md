@@ -15,3 +15,10 @@
 **Create a new private repository from the sanitized snapshot as a single initial commit (no old parents, tags, refs or attachments).** A normal squash merge on the original repository does not remove earlier history. Rotate or revoke any old keys and disconnect seller-controlled integrations; do not rely on file deletion to revoke already exposed credentials. The historical anon key is not inherently a server secret, but it must not point to the seller's project from a buyer's deployment.
 
 This is a scoped source/history audit, not a guarantee against all secrets or vulnerabilities. See PRE_SALE_CHECKLIST.md for manual owner actions.
+
+## Verification
+
+- All 29 directly referenced environment variable names (including framework metadata and test-only overrides) are documented in `.env.example`; none are missing.
+- Vercel isolated Preview for commit `cb864cb182cd8397e04dd99b698e482a7e0b0de0`: `npm run build` completed successfully, including the regression suite, pinned camera assets, Next compilation, all 223 static pages and an explicit final `npm run typecheck` (`tsc --noEmit`). Preview state READY. Existing Next edge-runtime deprecation warnings were non-blocking. No production release or promotion.
+- Fresh ephemeral PostgreSQL (PGlite 0.6.4, mocked Supabase auth schema/roles): imported `schema.sql` and `seed_products.sql` twice; confirmed 754 products, 34 distinct brands, 60 shade pages, all private runtime tables empty, all public tables RLS-enabled, anon denied access to private events/AI RPC, public catalog readable, auth trigger created scoped profile, wishlist upsert and own-row permissions worked, quiz insert worked, AI quota rejected second over-limit request, and analytics RPC ran successfully.
+- A real buyer-owned Supabase/Vercel deployment, external email/OAuth, affiliate approval and custom domain transfer still require the buyer's fresh accounts. Production DB and credentials were not used for integration tests.
