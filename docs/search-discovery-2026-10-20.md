@@ -14,7 +14,7 @@ No changes to QuickQuizClient, camera code, Shop, Try On, catalog, affiliate rou
 
 ## Discovery and metadata
 
-- Public canonical base is https://palevie.com, not a deployment-host environment value.
+- Public canonical base is https://beauty.example, not a deployment-host environment value.
 - Preserve existing robots wildcard policy; explicitly allow OAI-SearchBot with the SAME /api/, /go/, /admin and /account exclusions. No change to the existing training-bot permission policy. robots.txt is not authentication.
 - Sitemap includes public core pages, all existing season/category guides and the new guide index/articles; personal /wishlist is removed from the sitemap, not the service. No account, admin, API or outbound redirect URL is added.
 - lastModified is fixed to a real editorial update date for content changed here; omitted for other pages with unknown dates. No new Date() on every request/build.

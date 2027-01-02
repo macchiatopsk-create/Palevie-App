@@ -1,3 +1,4 @@
+import { SITE_HOST } from "@/lib/siteConfig";
 import { ImageResponse } from "next/og";
 import { CREATORS } from "@/data/creators";
 import { MOOD_IDS, findActiveCreator } from "@/lib/creators";
@@ -36,7 +37,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
               </div>
             ))}
           </div>
-          <div style={{ fontSize: 30, color: "#8A7186", marginTop: 30 }}>7 questions · find your makeup mood · palevie.com</div>
+          <div style={{ fontSize: 30, color: "#8A7186", marginTop: 30 }}>{"7 questions · find your makeup mood · " + SITE_HOST}</div>
         </div>
       </div>
     ),

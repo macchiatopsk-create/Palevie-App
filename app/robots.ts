@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/siteConfig";
 import type { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
@@ -9,6 +10,6 @@ export default function robots(): MetadataRoute.Robots {
       { userAgent: "*", allow: "/", disallow },
       { userAgent: "OAI-SearchBot", allow: "/", disallow },
     ],
-    sitemap: "https://palevie.com/sitemap.xml",
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

@@ -6,7 +6,7 @@ const { runtime, source } = require("./free-service-test-runtime.cjs");
 
 const rows = [];
 const db = { from: table => ({ insert: row => ({ abortSignal: async () => { rows.push({ table, row }); return { error: null }; } }) }) };
-const rt = runtime({ db });
+const rt = runtime({ db, env:{NEXT_PUBLIC_SITE_URL:"https://beauty.example",AMAZON_ASSOCIATE_TAG:"fixture-associate-20"} });
 const lib = rt.load("lib/creators.ts");
 const { CREATORS } = rt.load("data/creators.ts");
 const demo = CREATORS.find(c => c.slug === "demo");
@@ -38,9 +38,9 @@ const AGENT = "Mozilla/5.0 (Linux; Android 15) Chrome/135 Mobile Safari/537.36";
       [c => { c.picks[0].url = "https://example.com/a b"; }, /spaces or non-ASCII/],
       [c => { c.picks[0].url = "https://example.com/a\r\nX: y"; }, /spaces or non-ASCII/],
       [c => { c.picks[0].url = "https://u:p@example.com/a"; }, /username or password/],
-      [c => { c.picks[0].url = "https://palevie.com/go/x"; }, /outside website/],
-      [c => { c.picks[0].url = "https://www.amazon.com/dp/B000000000?tag=palevie-20"; }, /Palevie's Amazon tag/],
-      [c => { c.picks[0].url = "https://www.amazon.com/dp/B000000000?tag=Palevie-20"; }, /Palevie's Amazon tag/],
+      [c => { c.picks[0].url = "https://beauty.example/go/x"; }, /outside website/],
+      [c => { c.picks[0].url = "https://www.amazon.com/dp/B000000000?tag=fixture-associate-20"; }, /Palevie's Amazon tag/],
+      [c => { c.picks[0].url = "https://www.amazon.com/dp/B000000000?tag=Fixture-Associate-20"; }, /Palevie's Amazon tag/],
       [c => { c.profileUrl = "http://example.com"; }, /profileUrl must start with https/],
       [c => { c.picks.forEach(p => { p.moods = ["soft"]; }); }, /no pick for mood bright, deep, warm, cool/],
       [c => { c.picks[0].moods = ["spring"]; }, /moods must list/],
@@ -87,7 +87,7 @@ const AGENT = "Mozilla/5.0 (Linux; Android 15) Chrome/135 Mobile Safari/537.36";
   await check("302 to the creator's URL byte for byte, ignoring the request's query", async () => {
     assert.equal(lib.validateCreators(CREATORS).join("\n"), "");
     for (const [i, url] of urls.entries()) {
-      const res = await call("sample", demo.picks[i].id, "?utm_source=ig&tag=palevie-20&url=https%3A%2F%2Fevil.test");
+      const res = await call("sample", demo.picks[i].id, "?utm_source=ig&tag=fixture-associate-20&url=https%3A%2F%2Fevil.test");
       assert.equal(res.status, 302);
       assert.equal(res.headers.get("location"), url);
       assert(!res.headers.get("location").includes("palevie"));
@@ -172,7 +172,7 @@ const AGENT = "Mozilla/5.0 (Linux; Android 15) Chrome/135 Mobile Safari/537.36";
     assert(!source("components/QuizHub.tsx").includes("resultSlot"));
     assert(!source("app/quiz/page.tsx").includes("resultSlot"));
     for (const file of ["components/CreatorPage.tsx", "components/CreatorPicks.tsx", "components/PaleviePicks.tsx"])
-      assert(!/ResultProductPicks|ResultShopPaths|palevie-20/.test(source(file)), file);
+      assert(!/ResultProductPicks|ResultShopPaths|fixture-associate-20/.test(source(file)), file);
     assert(!/color[- ]season\b(?![^.]*diagnosis)/i.test(source("components/CreatorPage.tsx")));
   });
   await check("Palevie's own picks: every mood, verified offers, never the creator's product", () => {

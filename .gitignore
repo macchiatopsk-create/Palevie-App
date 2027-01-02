@@ -13,3 +13,7 @@ node_modules
 /marketing-team/inputs/private/
 /marketing-team/reports/private/
 /marketing-team/media/
+
+.env.*
+!.env.example
+*.tsbuildinfo

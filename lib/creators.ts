@@ -1,3 +1,4 @@
+import { SITE_HOST } from "./siteConfig";
 /** Creator page types, validation and lookup. Entries live in data/creators.ts. */
 import type { ColorMoodId } from "./colorDiscovery";
 import { COLOR_MOODS, isColorHex, isColorMood } from "./colorDiscovery";
@@ -37,7 +38,7 @@ export const MOOD_IDS = Object.keys(COLOR_MOODS) as ColorMoodId[];
 export const CREATOR_LIMITS = { slug: 30, name: 40, intro: 120, title: 80, brand: 40, category: 30, note: 200, networkLabel: 24, url: 1000 } as const;
 export const RESERVED_SLUGS = ["about","account","admin","analyze","api","auth","creator","go","guides","help","home","new","null","official","palevie","privacy","quiz","search","season","shop","support","terms","undefined","wishlist","with","www"];
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const PALEVIE_TAG = "palevie-20";
+
 
 function linkProblem(value: unknown): string | null {
   if (typeof value !== "string" || !value) return "is missing";
@@ -48,13 +49,13 @@ function linkProblem(value: unknown): string | null {
   try {
     const url = new URL(value);
     if (url.username || url.password) return "must not contain a username or password";
-    if (!url.hostname.includes(".") || url.hostname === "palevie.com" || url.hostname.endsWith(".palevie.com")) return "must point to an outside website";
+    if (!url.hostname.includes(".") || url.hostname === SITE_HOST || url.hostname.endsWith("." + SITE_HOST.replace(/^www\./, "")) || url.hostname === SITE_HOST.replace(/^www\./, "")) return "must point to an outside website";
   } catch { return "is not a valid URL"; }
   return null;
 }
 
 /** Returns one readable message per problem; an empty list means valid. */
-export function validateCreators(creators: readonly Creator[], palevieTag = PALEVIE_TAG): string[] {
+export function validateCreators(creators: readonly Creator[], palevieTag = process.env.AMAZON_ASSOCIATE_TAG || ""): string[] {
   const errors: string[] = [], slugs = new Set<string>();
   creators.forEach((creator, index) => {
     const where = `creator "${creator.slug || `#${index + 1}`}"`;
@@ -87,7 +88,7 @@ export function validateCreators(creators: readonly Creator[], palevieTag = PALE
       const problem = linkProblem(pick.url);
       if (problem) { fail(`${label}: url ${problem}`); continue; }
       const url = new URL(pick.url);
-      if (url.searchParams.getAll("tag").some(tag => tag.toLowerCase() === palevieTag.toLowerCase() || tag.toLowerCase() === PALEVIE_TAG))
+      if (url.searchParams.getAll("tag").some(tag => palevieTag !== "" && tag.toLowerCase() === palevieTag.toLowerCase()))
         fail(`${label}: url carries Palevie's Amazon tag; use the creator's own link`);
       if (creator.demo && (url.search || url.hash)) fail(`${label}: demo links must be plain product pages with no ? or # part`);
     }

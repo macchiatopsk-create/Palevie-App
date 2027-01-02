@@ -1,4 +1,5 @@
 "use client";
+import { SITE_URL } from "./siteConfig";
 import { safeStorage, readStoredJson } from "./safeStorage";
 import { observedSearchReferral } from "./searchReferrals";
 export type Attribution = { source?:string; medium?:string; campaign?:string; content?:string; term?:string; creator?:string; ref?:string; landingPath?:string; capturedAt:string; evidence?:"utm"|"referrer" };
@@ -38,7 +39,7 @@ export function captureAttributionFromLocation():Attribution|null {
     const initialReferrer=referrerChecked?"":window.document?.referrer||"";
     referrerChecked=true;
     const hasParams=PARAMS.some(k=>q.has(k));
-    const observed=hasParams?null:observedSearchReferral(initialReferrer,window.location.origin||"https://palevie.com");
+    const observed=hasParams?null:observedSearchReferral(initialReferrer,window.location.origin||SITE_URL);
     if(!hasParams&&!observed)return loadAttribution().latest;
     const record:Attribution={
       source:hasParams?clean(q.get("utm_source")):observed?.source,

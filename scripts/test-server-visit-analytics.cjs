@@ -36,10 +36,10 @@ check("campaign UTM values survive but private query params never persist",()=>{
   assert.equal(lib.serverVisitAttribution(new URLSearchParams()),null);
 });
 check("referrers store host only and drop self, credentials, invalid schemes",()=>{
-  assert.equal(lib.safeReferrerHostname("https://l.instagram.com/?secret=somebody","palevie.com"),"l.instagram.com");
-  assert.equal(lib.safeReferrerHostname("https://www.palevie.com/quiz?email=x","palevie.com"),null);
-  assert.equal(lib.safeReferrerHostname("https://user:pass@example.com/private","palevie.com"),null);
-  assert.equal(lib.safeReferrerHostname("javascript:alert(1)","palevie.com"),null);
+  assert.equal(lib.safeReferrerHostname("https://l.instagram.com/?secret=somebody","beauty.example"),"l.instagram.com");
+  assert.equal(lib.safeReferrerHostname("https://www.beauty.example/quiz?email=x","beauty.example"),null);
+  assert.equal(lib.safeReferrerHostname("https://user:pass@example.com/private","beauty.example"),null);
+  assert.equal(lib.safeReferrerHostname("javascript:alert(1)","beauty.example"),null);
 });
 check("anonymous first-party cookie is a UUID, never a caller-supplied label",()=>{
   assert(lib.validServerVisitId("c5a5da0b-96d7-4f0d-a892-cb680ebd2e4c"));

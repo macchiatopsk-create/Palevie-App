@@ -1,3 +1,4 @@
+import { SITE_HOST } from "./siteConfig";
 export type SearchReferral = { source: string; medium: "referral" | "organic" };
 // Exact hosts only: a URL containing "chatgpt.com" in a path, query, username
 // or hostile suffix is NOT ChatGPT. Store no referring conversation/search URL.
@@ -22,7 +23,7 @@ export function observedSearchReferral(referrer:string,origin:string):SearchRefe
   try{
     const ref=new URL(referrer),own=new URL(origin);
     if(!["https:","http:"].includes(ref.protocol)||ref.username||ref.password||ref.port)return null;
-    if(ref.hostname===own.hostname||["palevie.com","www.palevie.com"].includes(ref.hostname))return null;
+    if(ref.hostname===own.hostname||ref.hostname.replace(/^www\./,"")===SITE_HOST.replace(/^www\./,""))return null;
     const host=ref.hostname.toLowerCase();
     if(!Object.prototype.hasOwnProperty.call(HOSTS,host))return null;
     return {...HOSTS[host]};

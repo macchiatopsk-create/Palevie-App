@@ -2,7 +2,7 @@
 
 This repository document does not update the external Muse agent or scheduled content.
 
-## The current customer flow at palevie.com/quiz
+## The current customer flow at beauty.example/quiz
 - Default is the previously polished **seven-question Quick Color Quiz** with short multiple-choice answers, result palettes and Amazon Shop exploration.
 - A quick quiz starting palette is guided by self-reported features and makeup preferences. **It is not a scientific determination of a user's personal color season**. Do not market it as one.
 - A visible **Camera scan / Live color guide** path is available during the quiz and above quiz results, or users can select **Mirror**.
@@ -12,8 +12,8 @@ This repository document does not update the external Muse agent or scheduled co
 
 ## Suggested truthful English copy
 Hook: "Your colors are worth a closer look."
-Caption: "Start with Palevie's free 7-question Color Quiz. Want to compare shades on your face? Switch to our optional live camera guide or mirror draping. Explore products at palevie.com."
-CTA: "7-question quiz + optional live face-side color comparisons → palevie.com/quiz"
+Caption: "Start with Palevie's free 7-question Color Quiz. Want to compare shades on your face? Switch to our optional live camera guide or mirror draping. Explore products at beauty.example."
+CTA: "7-question quiz + optional live face-side color comparisons → beauty.example/quiz"
 
 Avoid:
 - "21-question quiz" (old version)

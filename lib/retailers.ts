@@ -19,11 +19,16 @@ export const retailers: Record<RetailerId, { name: string; note: string }> = {
  */
 export function resolveOfferUrl(offer: ProductOffer) {
   const url = new URL(offer.url);
-  const tag = process.env.AMAZON_ASSOCIATE_TAG || "palevie-20";
-  if (offer.retailer === "amazon") {
-    url.searchParams.set("tag", tag);
-  }
+  if (offer.retailer === "amazon") applyAmazonTag(url);
   return url.toString();
+}
+
+/** Strip any existing seller tag; append only the buyer-configured tag. */
+export function applyAmazonTag(url: URL): URL {
+  url.searchParams.delete("tag");
+  const tag = process.env.AMAZON_ASSOCIATE_TAG?.trim();
+  if (tag) url.searchParams.set("tag", tag);
+  return url;
 }
 
 /** Public search URL per retailer. Amazon's Associate tag is appended in /go/search. */

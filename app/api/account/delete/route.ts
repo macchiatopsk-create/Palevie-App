@@ -11,7 +11,7 @@ export async function POST(request:Request){
     const {error:signOutError}=await db.auth.admin.signOut(token,"global");
     if(signOutError)return NextResponse.json({error:"Could not revoke account sessions. Sign in again and retry."},{status:503});
     const {error:deleteError}=await db.auth.admin.deleteUser(data.user.id);
-    if(deleteError)return NextResponse.json({error:"Could not delete your account. Contact support@palevie.com."},{status:503});
+    if(deleteError)return NextResponse.json({error:"Could not delete your account. Contact the site operator."},{status:503});
     return NextResponse.json({deleted:true});
   }catch{return NextResponse.json({error:"Account deletion is temporarily unavailable."},{status:503});}
 }

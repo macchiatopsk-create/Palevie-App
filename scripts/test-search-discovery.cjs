@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const ts=require('typescript'),React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
 const {runtime,browser,source}=require('./free-service-test-runtime.cjs');
-const root=path.resolve(__dirname,'..'),cache=new Map(),events=[],testEnv={};
+const root=path.resolve(__dirname,'..'),cache=new Map(),events=[],testEnv={NEXT_PUBLIC_SITE_URL:"https://beauty.example"};
 const escape=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');
 function resolve(spec,from){const base=spec.startsWith('@/')?path.join(root,spec.slice(2)):path.resolve(path.dirname(from),spec);for(const ext of ['','.ts','.tsx','.js','.json'])if(fs.existsSync(base+ext)&&fs.statSync(base+ext).isFile())return base+ext;throw Error('Unresolved '+spec);}
 function load(file){
@@ -26,7 +26,7 @@ function load(file){
  return mod.exports;
 }
 let checks=0;async function test(name,fn){await fn();checks++;console.log('PASS search discovery: '+name);}
-const data=load('lib/colorGuides.ts'),origin='https://palevie.com';
+const data=load('lib/colorGuides.ts'),origin='https://beauty.example';
 const jsonBlocks=html=>[...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(x=>JSON.parse(x[1]));
 const makeBrowser=(referrer='',query='')=>{const w=browser();w.location={origin,pathname:'/guides/how-to-find-colors-that-suit-you',search:query};w.document={referrer};return w;};
 (async()=>{
@@ -129,7 +129,7 @@ const makeBrowser=(referrer='',query='')=>{const w=browser();w.location={origin,
   assert.equal(r.observedSearchReferral('https://chat.openai.com/',origin).source,'chatgpt.com');
   assert.equal(r.observedSearchReferral('https://www.google.com/search?q=private',origin).medium,'organic');
   assert.equal(r.observedSearchReferral('https://www.bing.com/search?q=private',origin).source,'bing');
-  for(const ref of ['', 'bad', 'https://chatgpt.com.evil.test/', 'https://evil.test/?from=chatgpt.com','https://chatgpt.com@evil.test/','https://x:y@chatgpt.com/','javascript:chatgpt.com','https://palevie.com/guides','https://www.palevie.com/','https://example.test/','https://constructor/','https://__proto__/','https://chatgpt.com:8443/'])assert.equal(r.observedSearchReferral(ref,origin),null,ref);
+  for(const ref of ['', 'bad', 'https://chatgpt.com.evil.test/', 'https://evil.test/?from=chatgpt.com','https://chatgpt.com@evil.test/','https://x:y@chatgpt.com/','javascript:chatgpt.com','https://beauty.example/guides','https://www.beauty.example/','https://example.test/','https://constructor/','https://__proto__/','https://chatgpt.com:8443/'])assert.equal(r.observedSearchReferral(ref,origin),null,ref);
  });
  await test('ChatGPT referral persists to quiz with no private referrer URL stored',()=>{
   const w=makeBrowser('https://chatgpt.com/c/private-conversation?q=secret'),a=runtime({window:w}).load('lib/attribution.ts');

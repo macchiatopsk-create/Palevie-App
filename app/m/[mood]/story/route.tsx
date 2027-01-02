@@ -1,3 +1,4 @@
+import { SITE_HOST } from "@/lib/siteConfig";
 import { ImageResponse } from "next/og";
 import { COLOR_MOODS, isColorMood } from "@/lib/colorDiscovery";
 
@@ -25,7 +26,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ mood: s
       </div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
         <div style={{ fontSize: 48 }}>What is yours?</div>
-        <div style={{ fontSize: 44, color: "#C2416F", marginTop: 16 }}>palevie.com</div>
+        <div style={{ fontSize: 44, color: "#C2416F", marginTop: 16 }}>{SITE_HOST}</div>
       </div>
     </div>,
     { width: 1080, height: 1920 },
