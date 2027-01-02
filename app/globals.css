@@ -676,36 +676,40 @@ body.h2-clean::before,body.h2-clean::after{display:none}
 
 .h2-wrap{padding-top:0}
 .h2{display:flex;flex-direction:column;gap:12px;padding-bottom:2px}
+
 .h2-top{display:flex;align-items:center;justify-content:space-between;padding:14px 2px 4px}
 .h2-brand{font-family:var(--display);font-size:25px;letter-spacing:-.03em;color:#3B2B36}
 .h2-topbtns{display:flex;gap:16px;align-items:center}
 .h2-ic{position:relative;color:#5C4757;display:grid;place-items:center}
 .h2-ic em{position:absolute;top:-5px;right:-7px;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:#F18DA1;color:#fff;font-style:normal;font-size:9px;font-weight:800;display:grid;place-items:center}
-
+.h2-brand{font-size:min(25px,6.07vw)}
+.home-entry{min-height:calc(100svh - 68px);padding:clamp(30px,7vw,65px) 0 32px;box-sizing:border-box}
+.home-wordmark{display:block;color:#704353;font:600 29px/1 var(--display);margin-bottom:34px}
+.home-entry h1{font:600 clamp(32px,7vw,49px)/1.04 var(--display);letter-spacing:-.035em;margin:0 0 16px}
+.home-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.home-search input,.home-search button{min-height:54px;border-radius:13px;font:inherit;font-size:16px}
+.home-search input{width:100%;padding:0 12px;border:1px solid #c89ca9;background:#fff;color:#3b2b36}
+.home-search input::placeholder{font-size:13px}
+@media(max-width:560px){.home-search{grid-template-columns:minmax(0,1fr)}.home-search button{width:100%}}
+.home-search button{padding:0 13px;background:#773e56;color:#fff;border:0;font-weight:650;cursor:pointer}
+.home-entry #home-try-one{margin:20px 0 8px;color:#704353;font-size:13px;font-weight:700}
+.home-shade-chips{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 22px;padding:0;list-style:none}
+.home-shade-chips a{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 9px;border:1px solid #dfbcc8;border-radius:999px;background:#fff;color:#4f3745;font-size:12px;font-weight:600}
+.home-shade-chips a span{width:10px;height:10px;flex:none;border-radius:50%}
+.home-quiz{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-bottom:9px;min-height:47px;font-size:13px;font-weight:700;color:#63384c}
+@media(max-width:860px){.home-entry{min-height:100svh}}
+@media(min-width:861px){.home-wordmark{display:none}}
 .h2-card{display:block;background:#FEF8F8;border:1px solid #FCDEE0;border-radius:18px;padding:13px;box-shadow:none}
 .h2-cardhead{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:11px}
 .h2-cardhead b{font-size:13.5px;font-weight:700;letter-spacing:-.01em;color:#3B2B36}
 .h2-viewall{font-size:11px;font-weight:600;color:#B9A3B1}
 .h2-empty{font-size:12.5px;color:var(--muted);line-height:1.55;margin:2px 0}
 
-/* ── hero: full-bleed illustration, text on the page itself ── */
-.h2-hero{position:relative;margin:0 -18px;min-height:150px;display:flex;background:transparent;border:0}
-.h2-hero-art{position:absolute;top:0;right:0;bottom:0;width:66%;background:url('/img/hero-summer-day.webp') right center/cover no-repeat;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.75) 13%,#000 27%);
-  mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.75) 13%,#000 27%);
-  transition:opacity .4s ease}
-.h2-hero-body{position:relative;padding:4px 0 0 22px;max-width:50%}
-.h2-hero-body h1{font-family:var(--ui);font-weight:700;font-size:22px;line-height:1.22;letter-spacing:-.015em;margin:0 0 8px;color:#3B2B36;white-space:nowrap;display:flex;align-items:center;gap:7px}
-.h2-hero-body p{font-size:11.5px;line-height:1.55;color:#9B8490;margin:0 0 11px;max-width:172px}
-.h2-season{display:inline-flex;align-items:center;gap:6px;background:#F8EAF6;color:#A776C8;border-radius:999px;padding:8px 13px;font-size:11.5px;font-weight:700;white-space:nowrap}
-.h2-season b{font-weight:800;margin-left:2px}
-.h2-season-cta{background:#F18DA1;color:#fff;box-shadow:var(--shadow-cta)}
 
 
 
 /* ── scan row ── */
 .h2-scan{display:flex;align-items:center;gap:14px}
-.h2-scan-ic{flex:none;width:48px;height:48px;border-radius:50%;background:#F8CFD3;color:#E8798F;display:grid;place-items:center}
 .h2-scan-tx{flex:1;min-width:0}
 .h2-scan-tx b{display:block;font-size:14px;font-weight:700;letter-spacing:-.01em;color:#3B2B36}
 .h2-scan-tx small{display:block;font-size:11px;color:#8A7186;line-height:1.5;margin-top:3px}
@@ -746,19 +750,13 @@ body.h2-clean::before,body.h2-clean::after{display:none}
 
 /* Weights: the mockup sets titles semibold, not bold. */
 .h2-cardhead b,.h2-scan-tx b,.h2-listcard b{font-weight:650}
-.h2-hero-body h1{font-weight:680}
 
 /* The mockup is drawn on a 412px canvas. Most handsets report ~360css px,
    so fixed px made every line proportionally larger and the cards read as
    cramped. These scale with the viewport up to the design size. */
-.h2-brand{font-size:min(25px,6.07vw)}
-.h2-hero-body h1{font-size:min(24px,5.83vw)}
-.h2-hero-body p{font-size:min(12.5px,3.03vw);max-width:min(172px,42vw)}
-.h2-season{font-size:min(12.5px,3.03vw);padding:min(8px,1.94vw) min(13px,3.16vw)}
 .h2-card{padding:min(13px,3.16vw);border-radius:min(18px,4.37vw)}
 .h2-cardhead b{font-size:min(13.5px,3.28vw)}
 .h2-viewall{font-size:min(11px,2.67vw)}
-.h2-scan-ic{width:min(48px,11.65vw);height:min(48px,11.65vw)}
 .h2-scan-tx b{font-size:min(14px,3.40vw)}
 .h2-scan-tx small{font-size:min(11px,2.67vw)}
 .h2-pill{font-size:min(11.5px,2.79vw);padding:min(10px,2.43vw) min(14px,3.40vw)}
@@ -1247,12 +1245,6 @@ body.sp-open{overflow:hidden}
 .h2-daily-save.on{background:#F18DA1;border-color:#F18DA1;color:#fff}
 .h2-daily-save:active{transform:scale(.95)}
 
-.h2-finish-count{font-size:11.5px;font-weight:750;color:#E8798F}
-.h2-finish-note{font-size:11px;color:#9B8490;margin:8px 0 10px;line-height:1.5}
-.h2-finish .ac-prog-bar{margin:6px 0 0}
-.h2-finish-row{display:flex;gap:7px;flex-wrap:wrap}
-.h2-finish-chip{border:1px solid #FCDEE0;background:#fff;border-radius:999px;padding:9px 13px;font-size:11.5px;font-weight:700;color:#8A5F76}
-.h2-finish-chip:active{transform:scale(.97)}
 
 .h2-avoid{display:block}
 .h2-avoid-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:9px}
@@ -1334,11 +1326,6 @@ body.sp-open{overflow:hidden}
 
 
 /* ── interest routing card ── */
-.h2-interest b{display:block;font-size:13.5px;font-weight:750;color:#3B2B36}
-.h2-interest p{font-size:11.5px;line-height:1.55;color:#9B8490;margin:6px 0 11px}
-.h2-interest-row{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-.h2-interest-row button{border:1px solid #FCDEE0;background:#fff;border-radius:999px;padding:11px 6px;font:inherit;font-size:11.5px;font-weight:700;color:#8A5F76;cursor:pointer}
-.h2-interest-row button:active{transform:scale(.97)}
 
 
 /* ── dashboard: saved items ── */
@@ -1380,54 +1367,6 @@ body.sp-open{overflow:hidden}
    notched screen reports, so the app never letterboxes. */
 html,body{width:100%;max-width:100%;overflow-x:hidden}
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
-
-
-/* Homepage quiz welcome popup */
-.qp-backdrop{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:18px;background:rgba(34,27,31,.38);backdrop-filter:blur(7px);animation:qpFade .2s ease}
-.qp-modal{position:relative;width:min(440px,94vw);max-height:min(760px,92vh);overflow:auto;border-radius:26px;background:#fffaf8;border:1px solid rgba(120,78,88,.10);box-shadow:0 26px 90px rgba(52,35,44,.28);animation:qpRise .28s ease}
-.qp-close{position:absolute;z-index:2;top:12px;right:12px;width:36px;height:36px;border:1px solid rgba(72,49,57,.12);border-radius:50%;background:rgba(255,250,248,.92);font-size:25px;line-height:1;color:#6f5158;cursor:pointer;box-shadow:0 6px 18px rgba(60,42,52,.10)}
-.qp-art{aspect-ratio:4/3;overflow:hidden;background:#f5ebe8;border-radius:26px 26px 0 0}
-.qp-art img{display:block;width:100%;height:100%;object-fit:cover}
-.qp-body{padding:24px 24px 22px;text-align:center}
-.qp-kicker{display:block;margin-bottom:9px;font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#b26e7e}
-.qp-body h2{margin:0 auto 10px;max-width:340px;font-family:var(--display);font-size:30px;line-height:1.02;font-weight:500;letter-spacing:-.035em;color:#3f2d33}
-.qp-body p{margin:0 auto 20px;max-width:310px;font-size:14px;line-height:1.55;color:#74666b}
-.qp-cta{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;width:100%;border-radius:999px;background:linear-gradient(95deg,#d98b9f,#c97f94);color:#fff;font-weight:700;box-shadow:0 9px 24px rgba(201,127,148,.26)}
-.qp-cta b{font-size:20px;font-weight:500;line-height:1}
-.qp-later{display:block;margin:10px auto 0;border:0;background:transparent;padding:8px 12px;color:#76666c;font-size:12px;font-weight:600;cursor:pointer}
-.qp-hide{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:3px;font-size:11px;color:#8b7b80;cursor:pointer}
-.qp-hide input{width:15px;height:15px;accent-color:#c97f94}
-@keyframes qpFade{from{opacity:0}to{opacity:1}}
-@keyframes qpRise{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
-@media(max-width:520px){
-  .qp-backdrop{
-    min-height:100dvh;
-    align-items:center;
-    overflow-y:auto;
-    padding:max(12px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom));
-  }
-  .qp-modal{
-    width:100%;
-    max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    border-radius:24px;
-    overscroll-behavior:contain;
-  }
-  .qp-art{aspect-ratio:16/8.4;border-radius:24px 24px 0 0}
-  .qp-body{padding:16px 18px max(16px,env(safe-area-inset-bottom))}
-  .qp-body h2{font-size:25px;margin-bottom:8px}
-  .qp-body p{margin-bottom:16px}
-  .qp-cta{min-height:48px}
-  .qp-later{margin-top:6px;padding:6px 12px}
-  .qp-hide{margin-top:1px}
-}
-@media(max-width:520px) and (max-height:700px){
-  .qp-art{aspect-ratio:16/7}
-  .qp-body{padding-top:13px}
-  .qp-kicker{margin-bottom:6px}
-  .qp-body h2{font-size:23px}
-  .qp-body p{font-size:13px;margin-bottom:12px}
-}
-@media(prefers-reduced-motion:reduce){.qp-backdrop,.qp-modal{animation:none}}
 
 
 /* ── one-page draping guide ── */
@@ -1652,8 +1591,8 @@ body.quiz-intro-entry .h2-wrap{padding-top:0;padding-bottom:0}
 .sh-card-image-link:focus-visible{outline:3px solid #C78EAB;outline-offset:-3px;border-radius:14px}
 .sh-product-visual{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:100%;background:radial-gradient(circle at 50% 34%,#fff 0%,#FFF8FA 52%,#FBEFF4 100%);padding:8px 10px 10px;position:relative}
 .sh-packshot-svg{display:block;width:min(76%,180px);height:auto;filter:drop-shadow(0 9px 10px rgba(90,57,75,.10))}
-.sh-product-swatch{position:absolute;left:10px;bottom:10px;width:22px;height:22px;border-radius:999px;border:2px solid rgba(255,255,255,.9);box-shadow:0 2px 7px rgba(65,39,54,.16),inset 0 0 0 1px rgba(80,50,69,.08)}
-.sh-product-visual-caption{position:absolute;right:10px;bottom:12px;color:#957487;font-size:8px;font-weight:700;letter-spacing:.018em;text-align:right;max-width:70%}
+
+
 .shop-grid.shop-grid-compact .sh-meta{padding:11px 10px 12px;min-width:0}
 .shop-grid.shop-grid-compact .sh-brand{display:block;font-size:10px;font-weight:800;line-height:1.3;color:#725063;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shop-grid.shop-grid-compact .sh-product-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:37px;font-size:12px;line-height:1.5;color:#3E3040;font-weight:600;margin:4px 0 8px;text-decoration:none;overflow-wrap:anywhere}
@@ -1669,7 +1608,7 @@ body.quiz-intro-entry .h2-wrap{padding-top:0;padding-bottom:0}
 .shop-grid.shop-grid-compact.c3 .sh-product-name{font-size:10px;min-height:46px}
 .shop-grid.shop-grid-compact.c3 .sh-card-price{font-size:9px}
 .shop-grid.shop-grid-compact.c3 .sh-card-mini-actions button{padding:5px 6px;font-size:9px}
-.shop-grid.shop-grid-compact.c3 .sh-product-visual-caption{font-size:7px;right:6px;bottom:8px}.shop-grid.shop-grid-compact.c3 .sh-product-swatch{width:18px;height:18px;left:6px;bottom:6px}.shop-grid.shop-grid-compact.c3 .sh-packshot-svg{width:min(84%,150px)}
+.shop-grid.shop-grid-compact.c3 .sh-packshot-svg{width:min(84%,150px)}
 .shop-grid.shop-grid-compact.c1 .sh-packshot-svg{width:min(58%,220px)}
 .shop-grid.shop-grid-compact.c1 .sh-meta{padding:15px 16px}
 .shop-grid.shop-grid-compact.c1 .sh-product-name{font-size:15px;min-height:0}
@@ -1723,9 +1662,9 @@ body.quiz-intro-entry .h2-wrap{padding-top:0;padding-bottom:0}
 .shop-grid.shop-grid-compact .sh-product-visual{background:radial-gradient(ellipse at 52% 28%,rgba(255,255,255,.96),rgba(253,243,248,.72) 74%,rgba(247,227,239,.90))}
 .shop-grid.shop-grid-compact .sh-packshot-rich{width:min(92%,215px);max-height:100%;filter:drop-shadow(0 11px 9px rgba(65,35,55,.14));transition:transform .25s ease;overflow:visible}
 .shop-grid.shop-grid-compact .sh-card-image-link:hover .sh-packshot-rich{transform:translateY(-3px) scale(1.025)}
-.shop-grid.shop-grid-compact .sh-product-visual-caption{font-size:7px;max-width:74%;font-weight:600;color:#A37E94;background:rgba(255,251,253,.76);border-radius:6px;padding:3px 4px;bottom:7px;right:6px}
+
 .shop-grid.shop-grid-compact.c3 .sh-packshot-rich{width:min(100%,165px)}
-.shop-grid.shop-grid-compact.c3 .sh-product-visual-caption{font-size:6px;max-width:77%;bottom:3px;right:3px;padding:2px 3px}
+
 .shop-grid.shop-grid-compact.c1 .sh-packshot-rich{width:min(72%,250px)}
 @media(prefers-reduced-motion:reduce){.shop-grid.shop-grid-compact .sh-packshot-rich{transition:none}.shop-grid.shop-grid-compact .sh-card-image-link:hover .sh-packshot-rich{transform:none}}
 /* Third non-affiliate outlet: readable, neutral peach/cream distinct from pink brand stores. */
@@ -1829,19 +1768,13 @@ body.quiz-intro-entry .h2-wrap{padding-top:0;padding-bottom:0}
 .sh-load-more button:focus-visible{outline:3px solid rgba(195,112,160,.33);outline-offset:3px}
 
 /* Color provenance is visible on every Try On card, not hidden in legal copy. */
-.sh-shade-source{display:inline-flex;align-items:center;gap:4px;max-width:100%;border-radius:999px;padding:4px 8px;margin:1px 0 8px;font-size:9px;font-weight:750;line-height:1.2;letter-spacing:.015em}
-.sh-shade-source.is-brand{background:#F3EAF8;color:#785584;border:1px solid #E4D1EE}
-.sh-shade-source.is-illustrative{background:#FFF4EF;color:#946D57;border:1px solid #F2E2D9}
-.shop-grid.shop-grid-compact.c3 .sh-shade-source{font-size:7.5px;padding:3px 5px;margin-bottom:6px;white-space:normal}
 
 /* Clear gloss is no-pigment: transparency is more faithful than a gray chip. */
-.sh-product-swatch.is-clear{background-color:#fff;background-image:linear-gradient(45deg,#E9DEE5 25%,transparent 25%,transparent 75%,#E9DEE5 75%),linear-gradient(45deg,#E9DEE5 25%,transparent 25%,transparent 75%,#E9DEE5 75%);background-size:10px 10px;background-position:0 0,5px 5px}
+
 
 /* Official shade prose is evidence for a hue family, not a sampled RGB. */
-.sh-shade-source.is-described{background:#F4F0FA;color:#75618C;border:1px solid #E3DAF0}
 
 /* Sampled brand photo colors are lighting-dependent, not flat digital chips. */
-.sh-shade-source.is-photo{background:#F0F4FB;border:1px solid #C9DCEE;color:#58718D}
 
 
 

@@ -60,6 +60,7 @@ vm.runInNewContext(compiled, {
     if (name === "next/server") return { NextResponse: { json: (body, opts = {}) => new Response(JSON.stringify(body), opts) } };
     if (name === "@/lib/server/supabaseAdmin") return { getSupabaseAdmin: () => ({ from(table) { assert.equal(table, "events"); return { async upsert(row) { saved.push(row); return { error: null }; } }; } }) };
     if (name === "@/lib/server/serverVisitAnalytics") return { SERVER_VISIT_COOKIE: "pv_sv", validServerVisitId: () => false };
+    if (name === "@/lib/shadeSearch") return require("./free-service-test-runtime.cjs").runtime().load("lib/shadeSearch.ts");
     if (name === "crypto") return require("node:crypto");
     throw Error("Unexpected import " + name);
   },

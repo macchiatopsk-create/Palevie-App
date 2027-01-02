@@ -28,6 +28,8 @@ for(const fixture of [
 ])assert.equal(makeupTryOnArea(fixture),null);
 const cats={};for(const p of now){const a=makeupTryOnArea(p);cats[a]=(cats[a]||0)+1;}
 const jsx=fs.readFileSync(path.resolve(__dirname,"../components/VirtualMakeupTryOn.tsx"),"utf8");
+assert.match(jsx, /return createPortal\(<div[\s\S]*role="dialog"[\s\S]*<\/div>, document\.body\);/,
+  "The dialog must render outside page-level typography selectors");
 const shopCode=fs.readFileSync(path.resolve(__dirname,"../components/ShopClient.tsx"),"utf8");
 const quick=fs.readFileSync(path.resolve(__dirname,"../components/QuickQuizClient.tsx"),"utf8");
 const hub=fs.readFileSync(path.resolve(__dirname,"../components/QuizHub.tsx"),"utf8");

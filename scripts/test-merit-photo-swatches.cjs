@@ -43,10 +43,9 @@ for(const [id,ref] of records){
   }
 }
 const shop=fs.readFileSync(path.resolve(__dirname,"../components/ShopClient.tsx"),"utf8"),
-studio=fs.readFileSync(path.resolve(__dirname,"../components/VirtualMakeupTryOn.tsx"),"utf8"),
-css=fs.readFileSync(path.resolve(__dirname,"../app/globals.css"),"utf8");
-assert(shop.includes('shadeEvidence(p)==="brand-photo"?"is-photo"'),"Missing visible Shop provenance");
+studio=fs.readFileSync(path.resolve(__dirname,"../components/VirtualMakeupTryOn.tsx"),"utf8");
+assert(shop.includes("the others come from the brand"),"Missing visible Shop provenance");
+for(const [id] of active)assert(!evidence.isEstimatedShade(products.find(p=>p.id===id)),id+" is backed by a brand swatch photo");
 assert(studio.includes("styles.sourcePhoto"),"Missing camera source label");
 assert(studio.includes("Photo lighting and blending"),"Must explain skin-match uncertainty");
-assert(css.includes(".sh-shade-source.is-photo"),"Missing photo-source CSS");
 console.log("MERIT_PHOTO_AUDIT_PASS source_photos="+records.length+" applied="+active.length+" held="+held.length+" preserved_catalog="+products.length);

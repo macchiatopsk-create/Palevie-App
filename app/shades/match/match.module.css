@@ -98,3 +98,8 @@
   .pair figure { display: flex; flex-direction: column; }
   .pair span { flex: 1; }
 }
+
+.searchRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.searchRow button { padding: 0 13px; border: 0; border-radius: 9px; background: #773e56; color: white; font: inherit; font-weight: 650; cursor: pointer; }
+.browse ul { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; }
+.browse li a { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 10px; border: 1px solid #eed6df; border-radius: 10px; background: #fff; }

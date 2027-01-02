@@ -26,6 +26,10 @@ const params=new URLSearchParams(options.search||'');
  function load(relative){const absolute=path.resolve(root,relative);if(cache.has(absolute))return cache.get(absolute).exports;const module={exports:{}};cache.set(absolute,module);
   function req(spec){
    if(spec==='react')return react;if(spec==='react/jsx-runtime')return {jsx,jsxs:jsx,Fragment:'fragment'};if(spec==='next/link')return {__esModule:true,default:'a'};
+   if(spec==='react-dom')return {createPortal(children, container){
+    if(container!==doc.body)throw Error('Unexpected portal container');
+    return children;
+   }};
     if(spec==='./icons')return {MARK:{check:'✓'},NAV_ICON:new Proxy({},{get:()=>'icon'})};
     if(spec==='next/navigation')return {useRouter:()=>({replace(){},push(){}}),useSearchParams:()=>params};
     if(spec==='./DrapeLiveGuide'||spec==='./PasswordSafetyNotice'||spec==='./MirrorDrapeFullscreen'||spec==='./VerifiedShadePicks')return {__esModule:true,default:'stub-display-component'};

@@ -10,7 +10,8 @@ function load(file){
  const req=spec=>{
   if(spec==='react'||spec==='react/jsx-runtime')return require(spec);
   if(spec==='next/link')return {__esModule:true,default:({children,prefetch,...props})=>React.createElement('a',props,children)};
-  if(spec==='next/navigation')return {notFound(){throw Error('NOT_FOUND');}};
+  if(spec==='next/navigation')return {notFound(){throw Error('NOT_FOUND');},permanentRedirect(path){throw Error('PERMANENT_REDIRECT '+path);}};
+  if(spec==='next/dynamic'||spec==='@/components/HomeClient')return {__esModule:true,default:()=>null};
   if(spec.endsWith('.css'))return {__esModule:true,default:new Proxy({},{get:(_,key)=>String(key)})};
   if(spec==='@/lib/analytics')return {track(){},getVisitorId:()=>'fixture'};
   if(spec.startsWith('.')||spec.startsWith('@/'))return load(resolve(spec,abs));
@@ -155,6 +156,37 @@ let checks=0;async function test(name,fn){await fn();checks++;console.log('PASS 
   for(const p of ['/shades','/shades/'+shadePages[0].slug])assert(visits.isDocumentVisit('GET',p,headers),p);
   assert(!visits.isDocumentVisit('GET','/shadesx',headers));
   assert(read('proxy.ts').includes('"/shades/:path*"'));
+ });
+
+ await test('home submits an ordinary GET to the finder and links five existing shades',async()=>{
+  const home=renderToStaticMarkup(load('app/page.tsx').default());
+  const form=home.match(/<form[^>]+role="search"[^>]*>[\s\S]*?<\/form>/)[0];
+  assert.match(form,/action="\/shades\/match"/);
+  assert.match(form,/method="get"/i);
+  assert.match(form,/<input[^>]+name="q"/);
+  const links=[...home.match(/<ul[^>]*home-shade-chips[^>]*>[\s\S]*?<\/ul>/)[0].matchAll(/href="\/shades\/([^"]+)"/g)].map(match=>match[1]);
+  assert.equal(new Set(links).size,5);
+  for(const slug of links)assert(html.has(slug),slug);
+  const finder=load('app/shades/match/page.tsx');
+  const search=async q=>renderToStaticMarkup(await finder.default({searchParams:Promise.resolve({q})}));
+  const hit=await search('Rare Beauty Happy');
+  assert.match(hit,/value="Rare Beauty Happy"/);
+  assert.match(hit,/href="\/shades\/match\?shade=rare-pinch-04"/);
+  assert.doesNotMatch(hit,/We don.*have this shade yet/);
+  const miss=await search('Rare Beauty Unknown');
+  assert.match(miss,/We don.*have this shade yet/);
+  assert.match(miss,/brand=Rare/);
+ });
+ await test('search analytics normalizes a query and drops emails and numbers',()=>{
+  const {shadeSearchEvent}=load('lib/shadeSearch.ts');
+  same(shadeSearchEvent('  Rare Beauty HAPPY ',2),{q:'rare beauty happy',results:2});
+  assert.equal(shadeSearchEvent('A'.repeat(70),0).q.length,60);
+  for(const q of ['name@example.test','123456','123-45-6','١٢٣٤٥٦','word '.repeat(15)+'name@example.test'])assert.equal(shadeSearchEvent(q,1),null);
+  assert.equal(shadeSearchEvent('Rare Beauty',-1),null);
+ });
+ await test('pricing permanently redirects to the home page and is absent from the sitemap',()=>{
+  assert.throws(()=>load('app/pricing/page.tsx').default(),/^Error: PERMANENT_REDIRECT \/$/);
+  assert(!load('app/sitemap.ts').default().some(entry=>entry.url.endsWith('/pricing')));
  });
 
  await test('shade finder renders valid links and ranks only close swatches of the selected product type',async()=>{

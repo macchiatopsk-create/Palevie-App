@@ -88,13 +88,14 @@ assert(src.isClearGloss(indexed.get("nyx-bg-31")),"NYX Sugar Glass must not pigm
 assert(!src.isClearGloss(indexed.get("elf-oil-03")),"Rose Envy is a pigmented shade");
 assert(studio.includes("drawClearGloss(ctx,pts,w,h"),"Clear lip gloss must render shine without arbitrary gray pigment");
 assert(studio.includes("styles.clearSwatch"),"Try On clear gloss color chip must visually indicate transparency");
-assert(shop.includes('is-clear'),"Shop clear gloss chip must show transparency instead of invented pigment");
+const shopSwatch=fs.readFileSync(path.resolve(__dirname,'../components/ShopShadeSwatch.tsx'),'utf8');
+assert(shopSwatch.includes('clear ? undefined'),"Shop clear gloss chip must show transparency instead of invented pigment");
 
 assert(studio.includes("hasDocumentedSwatch(current)"),"Studio must distinguish on-screen brand reference from conceptual color");
 assert(studio.includes("Brand digital refs only"),"User must be able to filter to source-backed references");
 assert(studio.includes('current&&<small className={styles.retailNote}>'),"Every selected cosmetic, even with exact retailer URL, requires an accuracy caveat");
 assert(shop.includes("Brand digital refs"),"Shop reference filter missing");
-assert(shop.includes("Approximate color"),"Approximate-card label missing");
+assert(shopSwatch.includes('aria-label="Estimated shade color"'),"Approximate-card label missing");
 const mega=rt.load("data/megaCatalog.ts");
 assert.equal(mega.approxPreviewHex("Strawberry Sprinkles"),"#D58BA4","Strawberry must not inherit generic dark berry");
 assert.equal(mega.approxPreviewHex("Blueberry Jelly"),"#813951","Berry hues still work when appropriate");

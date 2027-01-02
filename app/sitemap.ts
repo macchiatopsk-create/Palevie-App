@@ -8,7 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // A build is not an editorial update. Omit lastmod when the real date is
   // unknown; never stamp every URL with the current request/build time.
   // Personal saved lists and account/admin/API/redirect routes are not articles.
-  const core = ["", "/quiz", "/shop", "/diagnose", "/privacy", "/terms", "/pricing"].map(path => ({
+  const core = ["", "/quiz", "/shop", "/diagnose", "/privacy", "/terms"].map(path => ({
     url: `${GUIDE_ORIGIN}${path}`,
   }));
   // These two templates were substantively corrected on this editorial date.
