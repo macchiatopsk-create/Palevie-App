@@ -8,6 +8,7 @@ const rt = runtime({
   modules: {
     react: React,
     "./ResultProductPicks.module.css": {},
+    "./ShopClient.module.css": {},
     "@supabase/supabase-js": {},
     "react/jsx-runtime": require("react/jsx-runtime"),
     "next/link": ({ href, children }) => React.createElement("a", { href }, children),
@@ -154,8 +155,16 @@ function checkShopFilter() {
   const offerPaths = productLinks.map(link => link.props.href.split("?")[0]);
   assert.equal(offerPaths.length, verifiedNailShades.length, "One Shop card for each nail shade");
   assert.deepEqual(new Set(offerPaths), new Set(verifiedNailShades.map(p => "/go/" + p.offers[0].id)));
-  assert.equal(nodes.filter(node => node.type === "small" && node.props.children === "Approximate color").length,
-    productLinks.length, "Label every illustrative polish");
+  const Swatch = rt.load("components/ShopShadeSwatch.tsx").default;
+  const { isEstimatedShade } = rt.load("lib/shadeEvidence.ts");
+  for (const product of catalogProducts.filter(product => product.category === "makeup")) {
+    const markup = renderToStaticMarkup(React.createElement(Swatch, { product }));
+    assert.equal(markup.includes('aria-label="Estimated shade color">≈'), isEstimatedShade(product), product.id);
+  }
+  const swatches = nodes.filter(node => node.props.product && node.props.product.subcategory === "nail");
+  assert.equal(swatches.length, productLinks.length, "Show a swatch for every illustrative polish");
+  const descriptions = new Set(nodes.filter(node => node.type === "a").map(node => node.props["aria-describedby"]));
+  for (const { props: { product } } of swatches) assert(descriptions.has("estimated-" + product.id), product.id);
   assert.doesNotMatch(shop.text(), /Try On/i, "The nail tab should hide camera actions and filters");
   shop.unmount();
 }

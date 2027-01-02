@@ -1,4 +1,6 @@
 "use client";
+import SkinToneSwatches from "./SkinToneSwatches";
+import { isSocialInAppBrowser } from "@/lib/browserTelemetry";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FaceLandmarker, NormalizedLandmark } from "@mediapipe/tasks-vision";
 import type { CatalogProduct } from "@/lib/types";
@@ -207,6 +209,18 @@ export default function VirtualMakeupTryOn({
   const [selected,setSelected]=useState<Selected>({[initialArea]:initialProduct});
   const [status,setStatus]=useState<"idle"|"loading"|"live"|"error">("idle");
   const [message,setMessage]=useState("");
+  const [socialBrowser, setSocialBrowser] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
+  useEffect(() => setSocialBrowser(isSocialInAppBrowser(navigator.userAgent)), []);
+
+  async function copyPageLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopyState("copied");
+    } catch {
+      setCopyState("manual");
+    }
+  }
   const [strength,setStrength]=useState(85);
   const [preset,setPreset]=useState<"soft"|"natural"|"bold">("natural");
   const [before,setBefore]=useState(false);
@@ -252,7 +266,10 @@ export default function VirtualMakeupTryOn({
     lightingStateRef.current="unavailable";
     if(aliveRef.current)setLighting("unavailable");
   },[]);
-  useEffect(()=>()=>{aliveRef.current=false;stop();},[stop]);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => { aliveRef.current = false; stop(); };
+  }, [stop]);
 
   const tick=useCallback(()=>{
     if(!aliveRef.current)return;
@@ -307,6 +324,15 @@ export default function VirtualMakeupTryOn({
     rafRef.current=requestAnimationFrame(tick);
   },[]);
 
+  const cameraFailed = (reason: string, explanation: string) => {
+    stop();
+    if (aliveRef.current) {
+      setStatus("error");
+      setMessage(explanation);
+      track("virtual_tryon_error", { reason });
+    }
+  };
+
   const start=async()=>{
     if(status==="loading"||status==="live")return;
     setStatus("loading");setMessage("");
@@ -327,15 +353,23 @@ export default function VirtualMakeupTryOn({
       try{detector=await FaceLandmarker.createFromOptions(vision,{...config,baseOptions:{...config.baseOptions,delegate:"GPU"}});}
       catch{detector=await FaceLandmarker.createFromOptions(vision,config);}
       if(!aliveRef.current){detector.close();return;}
+      if (stream.getVideoTracks().every(track => track.readyState === "ended")) {
+        detector.close();
+        throw new Error("Camera disconnected.");
+      }
       modelRef.current=detector;
+      for (const track of stream.getVideoTracks()) {
+        track.addEventListener("ended", () => {
+          if (streamRef.current === stream) cameraFailed("camera_disconnected", "Camera disconnected.");
+        }, { once: true });
+      }
       lastVideoTime.current=-1;
       setStatus("live");track("virtual_tryon_camera_started",{product:initialProduct.id});
       rafRef.current=requestAnimationFrame(tick);
     }catch(err){
-      stop();
       const name=err instanceof DOMException?err.name:"";
       const explanation=name==="NotAllowedError"?"Camera permission was denied. Allow camera access in your browser settings and retry.":err instanceof Error?err.message:"Could not start the camera.";
-      if(aliveRef.current){setStatus("error");setMessage(explanation);track("virtual_tryon_error",{reason:name||"setup_failed"});}
+      cameraFailed(name || "setup_failed", explanation);
     }
   };
 
@@ -378,13 +412,22 @@ export default function VirtualMakeupTryOn({
   return <div className={styles.layer} role="dialog" aria-modal="true" aria-label="Palevie virtual makeup">
     <div className={styles.inner}>
       <header className={styles.header}><div><strong>Virtual Makeup Studio</strong><small>Explore named makeup shades · digital color study</small></div><button onClick={onClose} aria-label="Close makeup studio" className={styles.close}>×</button></header>
-      <div className={styles.camera}>
-        <video ref={videoRef} autoPlay muted playsInline className={styles.video}/>
+      {socialBrowser && status !== "live" && <div className={styles.browserHelp}>
+        <span>Camera not opening here? Open this page in Safari or Chrome</span>
+        <button type="button" onClick={copyPageLink}>{copyState === "copied" ? "Copied" : "Copy link"}</button>
+        {copyState === "manual" && <input aria-label="Page link" value={window.location.href} readOnly onFocus={event => event.target.select()} />}
+      </div>}
+      {status === "error" && <div className={styles.cameraFallback}>
+        <p role="alert">{message}</p>
+        <SkinToneSwatches color={(current ?? initialProduct).colorHex!} clear={isClearGloss(current ?? initialProduct)} />
+        <button className={styles.start} type="button" onClick={start}>Retry camera</button>
+      </div>}
+      <div className={styles.camera} hidden={status === "error"}>
+        <video ref={videoRef} autoPlay muted playsInline onError={() => { if (status === "live") cameraFailed("video_error", "The camera preview stopped."); }} className={styles.video}/>
         <canvas ref={canvasRef} className={styles.canvas} aria-hidden/>
         {status!=="live"&&<div className={styles.center}>
           <span className={styles.camIcon}>✦</span><b>Your personal makeup mirror</b><p>Preview lips, cheeks, eyes, glow, base, and under-eye concealer in a private live camera view.</p>
           <button disabled={status==="loading"} onClick={start} className={styles.start}>{status==="loading"?"Preparing camera & face tracker…":"Enable camera & try on"}</button>
-          {status==="error"&&<p role="alert">{message}</p>}
         </div>}
         {status==="live"&&<div className={styles.cameraTop}>
           <span>{detected?"Face tracked · Preview":"Move into the frame"}</span>

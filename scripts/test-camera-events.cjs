@@ -111,6 +111,7 @@ vm.runInNewContext(compiled, {
       } }),
     };
     if (name === "@/lib/server/serverVisitAnalytics") return visitModule.exports;
+    if (name === "@/lib/shadeSearch") return require("./free-service-test-runtime.cjs").runtime().load("lib/shadeSearch.ts");
     if (name === "crypto") return require("node:crypto");
     throw new Error(`Unexpected route dependency: ${name}`);
   },
@@ -136,6 +137,17 @@ function request(body) {
     assert.equal(inserted.at(-1).visitor_id, "camera-regression-test");
     console.log(`PASS ${name}: accepted and stored`);
   }
+  const beforeSearch = inserted.length;
+  for (const q of ["name@example.test", "123-456"]) {
+    const response = await routeModule.exports.POST(request({ name: "shade_search", props: { q, results: 0 } }));
+    assert.equal((await response.json()).ignored, true);
+  }
+  assert.equal(inserted.length, beforeSearch, "Sensitive search queries must not reach storage");
+  await routeModule.exports.POST(request({ name: "shade_search", props: { q: "  Rare Beauty Happy ", results: 3 } }));
+  assert.equal(inserted.at(-1).props.q, "rare beauty happy");
+  assert.equal(inserted.at(-1).props.results, 3);
+  console.log("PASS shade_search normalizes safe input and discards sensitive queries");
+
   const beforeInvalid = inserted.length;
   assert.equal((await routeModule.exports.POST(request({ name: "unrecognized_event" }))).status, 400);
   assert.equal((await routeModule.exports.POST(request("not-json"))).status, 400);

@@ -25,7 +25,6 @@ This build intentionally keeps normal shopping checks **deterministic and AI-fre
 - `/skin` — skincare shopping profile
 - `/shop` — personalized multi-retailer catalog
 - `/dashboard` — local + signed-in cloud history
-- `/pricing` — Free / Plus beta / Brand positioning
 - `/account` — magic-link sign in + profile sync
 - `/admin/growth` — local funnel + editable spend / unit economics QA dashboard
 - `/privacy` — MVP privacy/product-safety notes

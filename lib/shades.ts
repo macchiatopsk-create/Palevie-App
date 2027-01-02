@@ -47,6 +47,12 @@ export function groupMiddleHue(group: "blush" | "lip"): number {
   const hues = measuredShades(group).map(p => swatchTone(p.colorHex!)).filter(t => t.chroma >= FAINT_CHROMA).map(t => t.hue).sort((a, b) => a - b);
   return (hues[(hues.length - 1) >> 1] + hues[hues.length >> 1]) / 2;
 }
+export function shadeHueOffset(product: CatalogProduct): number | null {
+  const tone = swatchTone(product.colorHex!);
+  if (tone.chroma < FAINT_CHROMA) return null;
+  return signedDegrees(tone.hue - groupMiddleHue(shadeGroup(product)));
+}
+
 /**
  * cool / neutral / warm, relative to other measured shades of the same type:
  * a hue at least TEMPERATURE_BAND degrees below the median (toward blue-pink) is
@@ -54,9 +60,8 @@ export function groupMiddleHue(group: "blush" | "lip"): number {
  * Faint swatches are always neutral.
  */
 export function shadeTemperature(product: CatalogProduct): ShadeTemperature {
-  const tone = swatchTone(product.colorHex!);
-  if (tone.chroma < FAINT_CHROMA) return "neutral";
-  const offset = signedDegrees(tone.hue - groupMiddleHue(shadeGroup(product)));
+  const offset = shadeHueOffset(product);
+  if (offset === null) return "neutral";
   return offset <= -TEMPERATURE_BAND ? "cool" : offset >= TEMPERATURE_BAND ? "warm" : "neutral";
 }
 

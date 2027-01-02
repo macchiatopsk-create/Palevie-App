@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import SkinToneSwatches from "@/components/SkinToneSwatches";
+import ShadeTryOn from "./ShadeTryOn";
 import ShadeBuyButton from "@/components/ShadeBuyButton";
 import { shadePage, shadePages } from "@/data/shadePages";
 import { GUIDE_ORIGIN, safeJsonLd } from "@/lib/colorGuides";
-import { measuredShade, nearestAlternatives, shadeName, shadeTemperature, swatchKind, swatchSource, TRAIT_LABELS } from "@/lib/shades";
+import { measuredShade, nearestAlternatives, shadeName, shadeHueOffset, TEMPERATURE_BAND, swatchKind, swatchSource, TRAIT_LABELS } from "@/lib/shades";
 import { wishlistOffer } from "@/lib/shopEligibility";
 import styles from "../shades.module.css";
 
@@ -50,16 +52,32 @@ export default async function ShadePageRoute({ params }: Params) {
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }} />
     <nav className={styles.crumbs} aria-label="Breadcrumb"><Link href="/">Palevie</Link><span aria-hidden="true">/</span><Link href="/shades">Shade answers</Link></nav>
     <h1>{page.heading}</h1>
+    <div className={styles.previewGrid}>{shades.map(shade => {
+      const offset = shadeHueOffset(shade);
+      const markerRange = TEMPERATURE_BAND * 5;
+      const marker = offset === null ? null : Math.max(0, Math.min(100, 50 + offset * 50 / markerRange));
+      const reading = offset === null ? "too sheer to call"
+        : offset <= -TEMPERATURE_BAND ? "cool" : offset >= TEMPERATURE_BAND ? "warm" : "neutral";
+      return <section key={shade.id} className={styles.preview} aria-labelledby={shade.id}>
+        <div className={styles.chip} style={{ background: shade.colorHex }} aria-hidden="true" />
+        <div className={styles.previewBody}>
+          <b id={shade.id}>{shade.brand} {shadeName(shade)}</b>
+          <div className={styles.temperature} role="img" aria-label={`Swatch temperature: ${reading}`}>
+            {marker !== null ? <>
+              <div className={styles.temperatureBar}><i style={{ left: `${marker}%` }} /></div>
+              <div className={styles.temperatureLabels}><span>Cool</span><span>Warm</span></div>
+            </> : <span>Too sheer to call</span>}
+          </div>
+          <p className={styles.swatchCaption}>How the swatch reads, not how it looks on you</p>
+          <ShadeTryOn shade={shade} shades={shades} />
+          <SkinToneSwatches color={shade.colorHex!} />
+          <small className={styles.previewSource}>{shade.name.split(" · ")[0]} · {shade.colorHex}<br />
+            <a href={swatchSource(shade)} target="_blank" rel="noopener noreferrer">Source: {swatchKind(shade)}</a>
+          </small>
+        </div>
+      </section>;
+    })}</div>
     <p className={styles.answer}>{page.answer}</p>
-    <div className={styles.swatches}>{shades.map(shade => <figure key={shade.id} className={styles.swatch}>
-      <span className={styles.chip} style={{ background: shade.colorHex }} role="img" aria-label={`${shadeName(shade)} swatch ${shade.colorHex}`} />
-      <figcaption>
-        <b>{shade.brand} {shadeName(shade)}</b>
-        <span>{shade.name.split(" · ")[0]} · {shade.colorHex}</span>
-        <span>Reads {shadeTemperature(shade)}</span>
-        <a href={swatchSource(shade)} target="_blank" rel="noopener noreferrer">Source: {swatchKind(shade)}</a>
-      </figcaption>
-    </figure>)}</div>
 
     <h2>{page.detailHeading}</h2>
     {page.detail.map(text => <p key={text}>{text}</p>)}

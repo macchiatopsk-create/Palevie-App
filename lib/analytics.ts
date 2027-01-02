@@ -1,4 +1,5 @@
 "use client";
+import { shadeSearchEvent } from "./shadeSearch";
 import type { TelemetryRuntime } from "./browserTelemetry";
 import { loadAttribution, captureAttributionFromLocation } from "./attribution";
 import { newLocalId, safeStorage, readStoredJson } from "./safeStorage";
@@ -12,7 +13,7 @@ export type AnalyticsEventName =
   | "ai_scan_started" | "ai_scan_completed" | "ai_scan_failed" | "bio_consent_given"
   | "member_setup_shown" | "member_setup_done" | "member_profile_updated"
   | "shade_drape_opened" | "shade_drape_shop_click"
-  | "shade_match_viewed"
+  | "shade_match_viewed" | "shade_search"
   | "virtual_tryon_opened" | "virtual_tryon_camera_started" | "virtual_tryon_error" | "virtual_tryon_shade_selected" | "virtual_tryon_shop_click"
   | "product_check_started" | "product_check_completed" | "skincare_profile_completed" | "shop_viewed" | "shop_category_selected"
   | "affiliate_outbound_click" | "retailer_outbound_click" | "result_shared" | "friend_share_sent" | "friend_link_opened" | "friend_compare_finished" | "wishlist_added" | "wishlist_removed" | "checkout_started" | "signup_started" | "signup_completed"
@@ -43,6 +44,11 @@ export function track(name: AnalyticsEventName, props: Record<string, unknown> =
   if (typeof window === "undefined") return;
   if(safeStorage.getItem("palevie-analytics-optout-v1")==="1"||(typeof navigator!=="undefined"&&(navigator as Navigator & {globalPrivacyControl?:boolean}).globalPrivacyControl===true))return;
   try {
+    if (name === "shade_search") {
+      const event = shadeSearchEvent(props.q, props.results);
+      if (!event) return;
+      props = event;
+    }
     const runtime: TelemetryRuntime | undefined = window.__palevieTelemetry;
     if(runtime){if(name==="page_view")runtime.page(typeof props.path==="string"?props.path:undefined);else runtime.send(name,props);return;}
     captureAttributionFromLocation();

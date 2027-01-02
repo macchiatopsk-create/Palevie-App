@@ -28,3 +28,15 @@
 .savedNote p{margin:5px 0!important}
 .savedNote a{display:inline-block;padding:5px 0;color:#b34f7d;font-size:11px;font-weight:800;text-decoration:underline}
 @media(max-width:430px){.tryOnFilterRow{margin-bottom:6px}.shopNotes{margin-bottom:5px}}
+
+.preference{font-size:12px;color:#704353;margin-bottom:8px}
+.preference summary{width:max-content;cursor:pointer}
+.preference label{display:flex;align-items:center;gap:8px;margin-top:6px}
+.preference select{min-height:44px;max-width:100%;border:1px solid #dfbcc8;border-radius:8px;padding:0 7px;background:#fff;color:#4d303e;font-size:16px}
+.swatchNote{margin:7px 0 12px;color:#674556;font-size:12px;line-height:1.45}
+.makeupSwatch{position:relative;display:grid;place-items:center;width:100%;height:100%;background-color:#f3e7ef;color:#634859;font-size:12px;text-align:center}
+.glossSwatch{background-image:linear-gradient(158deg,transparent 23%,#fff3 39%,#fff5 44%,transparent 56%)}
+.matteSwatch{background-image:radial-gradient(ellipse at 44% 24%,#fff2,transparent 70%)}
+.creamSwatch{background-image:linear-gradient(150deg,#fff2 16%,transparent 45%,#341c3422)}
+.clearSwatch{background-color:#fff;background-image:conic-gradient(#efe4eb 25%,#fff 0 50%,#efe4eb 0 75%,#fff 0);background-size:18px 18px}
+.estimateMark{position:absolute;bottom:7px;left:7px;display:grid;place-items:center;min-width:25px;height:25px;padding:0 4px;border-radius:50%;background:#fff;color:#553347;font-size:17px;font-weight:750}

@@ -8,9 +8,7 @@
 .page p,.page li{font-size:15px;line-height:1.75;color:#5d404b}
 .answer{background:#fff1f6;border:1px solid #f3c4d5;border-radius:16px;padding:16px 18px;margin:0}
 .page p.answer{font-size:16px;color:#452b35}
-.swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0 0}
 .swatch{margin:0;border:1px solid #f0c9d8;border-radius:16px;background:#fff;overflow:hidden}
-.chip{display:block;height:108px}
 .swatch figcaption{padding:11px 13px;font-size:13px;line-height:1.55}
 .swatch figcaption b{display:block;font-size:14px}
 .swatch figcaption span{display:block;color:#76515e}
@@ -29,3 +27,17 @@
 .list span{display:block;font-size:13px;color:#76515e;margin-top:4px}
 .list a .dots{display:flex;gap:6px;margin:0 0 8px}
 .dots i{display:block;width:26px;height:26px;border-radius:50%;border:1px solid #0001}
+
+.previewGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px;margin:0 0 20px}
+.preview{border:1px solid #ead2da;border-radius:15px;background:#fff;overflow:hidden}
+.chip{height:clamp(77px,19vw,135px)}
+.previewBody{display:grid;gap:9px;padding:11px}
+.previewBody > b{font-size:14px;line-height:1.35}
+.temperature{font-size:12px;font-weight:650;color:#704556}
+.temperatureBar{position:relative;margin:3px 7px 5px;height:7px;border-radius:99px;background:linear-gradient(90deg,#9377b9,#ecdce1,#df7959)}
+.temperatureBar i{position:absolute;top:50%;width:13px;height:13px;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;background:#563047;box-shadow:0 0 0 1px #563047}
+.temperatureLabels{display:flex;justify-content:space-between;font-size:11px}
+.page p.swatchCaption{margin:0;font-size:12px;line-height:1.4}
+.tryOn{min-height:44px;padding:6px;border:0;border-radius:9px;background:#773e56;color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.page p.tryOnLoading{margin:0;font-size:12px;line-height:1.4}
+.previewSource{font-size:11px;color:#704b5b;line-height:1.45}

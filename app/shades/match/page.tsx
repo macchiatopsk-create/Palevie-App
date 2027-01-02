@@ -3,6 +3,7 @@ import ShadeBuyButton from "@/components/ShadeBuyButton";
 import { shadePages } from "@/data/shadePages";
 import { pageMetadata } from "@/lib/pageMetadata";
 import { closestShadeMatches, matchCatalog, nearestShadeMatches, shadeName, visibleTraits, TRAIT_LABELS } from "@/lib/shades";
+import { searchShades } from "@/lib/shadeSearch";
 import { wishlistOffer } from "@/lib/shopEligibility";
 import MatchPicker, { type ShadeChoice } from "./MatchPicker";
 import shadeStyles from "../shades.module.css";
@@ -32,8 +33,12 @@ for (const page of shadePages) {
   }
 }
 
-export default async function ShadeMatchPage({ searchParams }: { searchParams: Promise<{ shade?: string | string[] }> }) {
-  const { shade: id } = await searchParams;
+export default async function ShadeMatchPage({ searchParams }: { searchParams: Promise<{ shade?: string | string[]; q?: string | string[]; brand?: string; product?: string }> }) {
+  const { shade: id, q, brand, product } = await searchParams;
+  const query = (Array.isArray(q) ? q[0] : q)?.trim() ?? "";
+  const initialBrand = choices.some(choice => choice.brand === brand) ? brand! : "";
+  const initialProduct = choices.some(choice => choice.product === product && (!initialBrand || choice.brand === initialBrand)) ? product! : "";
+  const initialResults = searchShades(choices, query, initialBrand, initialProduct);
   const picked = matchCatalog.find(shade => shade.id === id);
   const matches = picked ? closestShadeMatches(picked) : [];
   const nearest = picked && matches.length === 0 ? nearestShadeMatches(picked, 3) : [];
@@ -67,7 +72,7 @@ export default async function ShadeMatchPage({ searchParams }: { searchParams: P
     })}
   </ul>;
 
-  return <main className={`${shadeStyles.page} ${styles.matchPage}`}>
+  return <article className={`${shadeStyles.page} ${styles.matchPage}`}>
     <nav className={shadeStyles.crumbs} aria-label="Breadcrumb"><Link href="/shades">Shade answers</Link><span aria-hidden="true">/</span><span>Shade finder</span></nav>
     <h1>Makeup shade finder</h1>
     <p className={shadeStyles.answer}>Find colors that look close on the brands' swatches. We did not test or wear the products.</p>
@@ -90,6 +95,8 @@ export default async function ShadeMatchPage({ searchParams }: { searchParams: P
       </>}
     </section>}
     {id !== undefined && !picked && <p>That shade is unavailable. Choose a shade from the list below.</p>}
-    <MatchPicker choices={choices} selectedId={picked?.id} />
-  </main>;
+    <MatchPicker key={JSON.stringify([query, initialBrand, initialProduct, picked?.id])}
+      choices={choices} selectedId={picked?.id} initialQuery={query} initialBrand={initialBrand}
+      initialProduct={initialProduct} initialResults={initialResults} />
+  </article>;
 }

@@ -1,0 +1,7 @@
+.figure { margin: 0; }
+.figure figcaption { margin-bottom: 7px; color: #59394a; font-size: 12px; line-height: 1.4; font-weight: 600; }
+.scale { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; overflow: hidden; border-radius: 9px; }
+.scale span { min-height: 44px; display: grid; place-items: center; }
+.scale i { width: 69%; height: 33%; border-radius: 47% 36% 46% 34%; box-shadow: 0 0 0 1px #0002; transform: rotate(-19deg); }
+.scale i.clear { background: linear-gradient(160deg, transparent, #fff7 50%, transparent 72%); box-shadow: none; }
+.labels { display: flex; justify-content: space-between; margin-top: 3px; color: #704b5b; font-size: 11px; }

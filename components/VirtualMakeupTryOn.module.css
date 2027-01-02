@@ -88,3 +88,11 @@
   font-size:11px;line-height:1.45;font-weight:650;text-align:left;pointer-events:none;
   box-shadow:0 3px 15px rgba(32,18,29,.18)}
 @media(max-width:390px){.lightingHint{top:65px;font-size:10px;padding:8px 10px}}
+
+.browserHelp{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;padding:9px 16px;background:#f7eaf0;color:#503045;font-size:12px}
+.browserHelp span{flex:1;min-width:140px}
+.browserHelp button,.cameraFallback button{min-height:44px;border:1px solid #ddb9c8;border-radius:9px;background:white;color:#643b51;padding:5px 12px;font-weight:650;cursor:pointer}
+.browserHelp input{width:100%;min-height:44px;padding:4px;font-size:16px}
+.cameraFallback{display:grid;gap:10px;justify-items:start;padding:15px 16px;background:#f9edf2}
+.cameraFallback p{margin:0;font-size:13px}
+.cameraFallback figure{width:100%}

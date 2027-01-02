@@ -23,6 +23,11 @@ export function shadeEvidence(product:ShadePick):ShadeEvidence{
       &&product.tags.some(tag=>/^brand-description-source:https:\/\/[^\s]+$/.test(tag)))return "brand-described";
   return "illustrative";
 }
+export function isEstimatedShade(product: ShadePick): boolean {
+  const evidence = shadeEvidence(product);
+  return evidence === "illustrative" || evidence === "brand-described";
+}
+
 export function shadeEvidenceLabel(product:ShadePick):string{
   const evidence=shadeEvidence(product);
   return evidence==="brand-digital"?"Brand digital swatch"
