@@ -21,7 +21,7 @@ export default async function Image({ params }: { params: Promise<{ mood: string
       <div style={{ display: "flex", gap: 18 }}>
         {palette.colors.map(hex => <div key={hex} style={{ width: 197, height: 170, borderRadius: 24, background: hex }} />)}
       </div>
-      <div style={{ display: "flex", fontSize: 34, color: "#786879" }}>What is yours? · {SITE_HOST}</div>
+      <div style={{ display: "flex", fontSize: 34, color: "#786879" }}>{"What is yours? · " + SITE_HOST}</div>
     </div>,
     size,
   );

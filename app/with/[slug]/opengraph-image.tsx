@@ -37,7 +37,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
               </div>
             ))}
           </div>
-          <div style={{ fontSize: 30, color: "#8A7186", marginTop: 30 }}>7 questions · find your makeup mood · {SITE_HOST}</div>
+          <div style={{ fontSize: 30, color: "#8A7186", marginTop: 30 }}>{"7 questions · find your makeup mood · " + SITE_HOST}</div>
         </div>
       </div>
     ),
