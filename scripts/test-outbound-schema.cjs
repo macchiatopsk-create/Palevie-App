@@ -26,3 +26,24 @@ const toneIndex = /^\s*create index if not exists outbound_clicks_tone_idx\s+on 
 assert.match(schema, toneIndex, "schema.sql must index outbound clicks by tone_id, product_id");
 assert.match(migration, toneIndex, "tone_id migration must index outbound clicks by tone_id, product_id");
 console.log("PASS outbound schema: "+checks+" inserted columns, nullable tone_id migration and (tone_id, product_id) index");
+
+const { runtime } = require("./free-service-test-runtime.cjs");
+async function checkAmazonTags() {
+  for (const env of [{}, { AMAZON_ASSOCIATE_TAG: "test-owner-20" }]) {
+    const rt = runtime({ env });
+    const offerUrl = rt.load("lib/retailers.ts").resolveOfferUrl({
+      retailer: "amazon", url: "https://www.amazon.com/dp/B000000000?tag=old-example-20&ref=example",
+    });
+    assert.equal(new URL(offerUrl).searchParams.get("tag"), env.AMAZON_ASSOCIATE_TAG ?? null);
+    assert.equal(new URL(offerUrl).searchParams.get("ref"), "example");
+
+    const search = await rt.load("app/go/search/route.ts").GET(new Request("https://example.test/go/search?q=warm+blush&hp=50&tag=ignored"));
+    assert.equal(search.status, 302);
+    const destination = new URL(search.headers.get("location"));
+    assert.equal(destination.searchParams.get("tag"), env.AMAZON_ASSOCIATE_TAG ?? null);
+    assert.equal(destination.searchParams.get("k"), "warm blush");
+    assert.equal(destination.searchParams.get("high-price"), "50");
+  }
+  console.log("PASS Amazon product and search tags, with and without configuration");
+}
+checkAmazonTags().catch(error => { console.error(error); process.exitCode = 1; });

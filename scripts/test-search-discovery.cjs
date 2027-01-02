@@ -62,7 +62,12 @@ const makeBrowser=(referrer='',query='')=>{const w=browser();w.location={origin,
   const layoutModule=load('app/layout.tsx');assert.equal(layoutModule.metadata.metadataBase.href,origin+'/');
   const layout=renderToStaticMarkup(layoutModule.default({children:React.createElement('p',null,'fixture')}));
   for(const g of data.colorGuides){assert(index.includes('href="'+data.guidePath(g.slug)+'"'));assert(home.includes('href="'+data.guidePath(g.slug)+'"'));}
-  assert(layout.includes('href="/guides"'));assert(index.includes('id="about"'));assert(index.includes('As an Amazon Associate'));
+  assert(layout.includes('href="/guides"'));assert(index.includes('id="about"'));assert(!index.includes('As an Amazon Associate'));
+  testEnv.AMAZON_ASSOCIATE_TAG='test-owner-20';
+  try {
+   const tagged=renderToStaticMarkup(load('app/guides/page.tsx').default());
+   assert(tagged.includes('As an Amazon Associate'));
+  } finally {delete testEnv.AMAZON_ASSOCIATE_TAG;}
   const schema=jsonBlocks(index)[0];assert.equal(schema['@type'],'CollectionPage');assert.equal(schema.mainEntity.itemListElement.length,4);
  });
  await test('Instagram camera CTA uses the live draping route and legacy camera URL redirects only in production',()=>{
