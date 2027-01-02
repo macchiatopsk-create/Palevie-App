@@ -1,5 +1,5 @@
-import { SITE_URL } from "./siteConfig";
 "use client";
+import { SITE_URL } from "./siteConfig";
 import { safeStorage, readStoredJson } from "./safeStorage";
 import { observedSearchReferral } from "./searchReferrals";
 export type Attribution = { source?:string; medium?:string; campaign?:string; content?:string; term?:string; creator?:string; ref?:string; landingPath?:string; capturedAt:string; evidence?:"utm"|"referrer" };
