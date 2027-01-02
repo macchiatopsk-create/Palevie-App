@@ -1,7 +1,8 @@
 "use client";
 import SkinToneSwatches from "./SkinToneSwatches";
 import { isSocialInAppBrowser } from "@/lib/browserTelemetry";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { FaceLandmarker, NormalizedLandmark } from "@mediapipe/tasks-vision";
 import type { CatalogProduct } from "@/lib/types";
 import {makeupTryOnArea,type MakeupTryOnArea} from "@/lib/tryOnEligibility";
@@ -204,6 +205,42 @@ function renderFace(ctx:CanvasRenderingContext2D, pts:Point[],w:number,h:number,
 export default function VirtualMakeupTryOn({
   initialProduct,products,onClose,
 }: {initialProduct:CatalogProduct;products:CatalogProduct[];onClose:()=>void}) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const closeOnEscape = useEffectEvent(onClose);
+
+  useEffect(() => {
+    const opener = document.activeElement;
+    closeRef.current?.focus();
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeOnEscape();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const controls = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]',
+      )).filter(control => control.tabIndex >= 0 && control.getClientRects().length > 0);
+      const first = controls[0];
+      const last = controls.at(-1);
+      const active = document.activeElement;
+      if (!dialog.contains(active) || (event.shiftKey ? active === first : active === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      if (opener instanceof HTMLElement) opener.focus();
+    };
+  }, []);
   const initialArea=isArea(initialProduct)??"lip";
   const [active,setActive]=useState<Area>(initialArea);
   const [selected,setSelected]=useState<Selected>({[initialArea]:initialProduct});
@@ -409,9 +446,10 @@ export default function VirtualMakeupTryOn({
     : "Palevie conceptual color only. This is not a verified brand shade swatch or actual skin payoff.";
   const purchaseOptions=current?shopPurchaseOffers(current):[];
   const hasExactDestination=purchaseOptions.some(o=>o.exactShade||o.retailer==="amazon");
-  return <div className={styles.layer} role="dialog" aria-modal="true" aria-label="Palevie virtual makeup">
+  if (typeof document === "undefined") return null;
+  return createPortal(<div ref={dialogRef} className={styles.layer} role="dialog" aria-modal="true" aria-label="Palevie virtual makeup">
     <div className={styles.inner}>
-      <header className={styles.header}><div><strong>Virtual Makeup Studio</strong><small>Explore named makeup shades · digital color study</small></div><button onClick={onClose} aria-label="Close makeup studio" className={styles.close}>×</button></header>
+      <header className={styles.header}><div><strong>Virtual Makeup Studio</strong><small>Explore named makeup shades · digital color study</small></div><button ref={closeRef} type="button" onClick={onClose} aria-label="Close makeup studio" className={styles.close}>×</button></header>
       {socialBrowser && status !== "live" && <div className={styles.browserHelp}>
         <span>Camera not opening here? Open this page in Safari or Chrome</span>
         <button type="button" onClick={copyPageLink}>{copyState === "copied" ? "Copied" : "Copy link"}</button>
@@ -481,5 +519,5 @@ export default function VirtualMakeupTryOn({
         </small>}
       </div>
     </div>
-  </div>;
+  </div>, document.body);
 }
